@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
-import { Carte, Champ, Chargement, PageAdmin } from "@/components/admin/Champs";
+import { Carte, Champ, Chargement, EtatVide, PageAdmin } from "@/components/admin/Champs";
+import { IcAnnuler, IcCible, IcDossier, IcMasque, IcPlus, IcProduits, IcVisible } from "@/components/admin/Icones";
 import { Photo } from "@/components/Photo";
 import { BoutonCopier } from "@/components/admin/BoutonCopier";
 import { creerCategorie, supprimerCategorie } from "@/lib/admin/actions-produits";
@@ -15,7 +16,16 @@ async function Liste() {
   return (
     <>
       {produits.length === 0 ? (
-        <p className="text-encre-douce">Aucun produit. Commencez par « Nouveau produit ».</p>
+        <EtatVide
+          icone={<IcProduits className="size-8" />}
+          titre="Aucun produit pour l’instant"
+          texte="Créez votre premier produit : nom, puis 3 photos et une variante avec son prix pour le rendre visible."
+          action={
+            <Link href="/admin/produits/nouveau" className="flex items-center gap-2 rounded-full bg-cuivre px-5 font-semibold text-sur-cuivre">
+              <IcPlus className="size-4" /> Nouveau produit
+            </Link>
+          }
+        />
       ) : (
         <ul className="flex flex-col divide-y divide-bordure rounded-seddya border border-bordure bg-surface">
           {produits.map((p) => (
@@ -31,17 +41,22 @@ async function Liste() {
                     {p.product_images.length} photo{p.product_images.length > 1 ? "s" : ""}
                   </span>
                 </span>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${p.visible ? "bg-cuivre text-sur-cuivre" : "bg-fond-doux text-encre-douce"}`}>
+                {p.pub_meta && (
+                  <span className="hidden items-center gap-1 rounded-full bg-bleu-doux px-3 py-1 text-xs font-semibold text-bleu sm:inline-flex">
+                    <IcCible className="size-3.5" /> Meta
+                  </span>
+                )}
+                <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${p.visible ? "bg-vert-doux text-vert" : "bg-gris-doux text-gris"}`}>
+                  {p.visible ? <IcVisible className="size-3.5" /> : <IcMasque className="size-3.5" />}
                   {p.visible ? "Visible" : "Masqué"}
                 </span>
-                {p.pub_meta && <span className="rounded-full bg-fond-doux px-3 py-1 text-xs font-semibold text-encre">Meta</span>}
               </Link>
             </li>
           ))}
         </ul>
       )}
 
-      <Carte titre="Catalogue Meta (Facebook / Instagram)">
+      <Carte titre="Catalogue Meta" icone={<IcCible />} description="Facebook / Instagram">
         <p className="text-sm text-encre-douce">
           {produits.filter((p) => p.visible && p.pub_meta).length} produit(s) visibles cochés « Mettre en pub Meta ». À coller
           dans Meta Commerce Manager comme flux de données : <code className="break-all">/api/meta-catalogue.csv</code>
@@ -51,23 +66,23 @@ async function Liste() {
         </div>
       </Carte>
 
-      <Carte titre="Catégories">
+      <Carte titre="Catégories" icone={<IcDossier />}>
         <ul className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <li key={c.id}>
               <Formulaire action={supprimerCategorie} confirmer={`Supprimer la catégorie « ${c.nom} » ?`} className="flex items-center gap-1 rounded-full border border-bordure pl-4">
                 <input type="hidden" name="id" value={c.id} />
                 <span className="text-sm">{c.nom}</span>
-                <button type="submit" aria-label={`Supprimer ${c.nom}`} className="rounded-full text-encre-douce">×</button>
+                <button type="submit" aria-label={`Supprimer ${c.nom}`} className="flex items-center justify-center rounded-full text-encre-douce hover:text-cuivre"><IcAnnuler className="size-4" /></button>
               </Formulaire>
             </li>
           ))}
         </ul>
         <Formulaire action={creerCategorie} className="flex flex-wrap items-end gap-2">
           <div className="flex-1">
-            <Champ libelle="Nouvelle catégorie" name="nom" required maxLength={60} />
+            <Champ libelle="Nouvelle catégorie" icone={<IcDossier />} name="nom" required maxLength={60} placeholder="Thermos" messageErreur="Indiquez un nom de catégorie." />
           </div>
-          <BoutonEnvoi variante="secondaire">Ajouter</BoutonEnvoi>
+          <BoutonEnvoi variante="secondaire" icone={<IcPlus />} className="mb-0.5 min-h-12">Ajouter</BoutonEnvoi>
         </Formulaire>
       </Carte>
     </>
@@ -79,7 +94,8 @@ export default function PageProduits() {
     <PageAdmin
       titre="Produits"
       action={
-        <Link href="/admin/produits/nouveau" className="flex items-center rounded-full bg-cuivre px-4 font-semibold text-sur-cuivre">
+        <Link href="/admin/produits/nouveau" className="flex items-center gap-2 rounded-full bg-cuivre px-4 font-semibold text-sur-cuivre">
+          <IcPlus className="size-4" />
           Nouveau produit
         </Link>
       }

@@ -42,10 +42,6 @@ export default async function Accueil() {
             <p className="text-encre-douce">Les produits arrivent bientôt.</p>
           )}
         </section>
-        <footer className="flex flex-wrap items-center gap-x-4 pt-4 text-sm text-encre-douce">
-          {contenu.footer.texte && <p>{contenu.footer.texte}</p>}
-          <Link href="/mentions-legales" className="flex items-center underline">Mentions légales</Link>
-        </footer>
       </div>
     </main>
   );

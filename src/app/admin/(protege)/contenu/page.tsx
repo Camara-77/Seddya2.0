@@ -1,115 +1,118 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
-import { Carte, Champ, Chargement, PageAdmin, Zone } from "@/components/admin/Champs";
-import { Photo } from "@/components/Photo";
+import { Carte, Champ, Chargement, DeposerImage, Interrupteur, PageAdmin, Zone } from "@/components/admin/Champs";
+import { ImportLogo } from "@/components/admin/ImportLogo";
+import { IcCible, IcContenu, IcImage, IcMagasin, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
 import { enregistrerContenu } from "@/lib/admin/actions-site";
 import { lireContenu } from "@/lib/donnees/source";
+import type { NumeroContact } from "@/lib/donnees/types";
+import { formaterTelephone } from "@/lib/format";
 
-const FORMATS = "image/jpeg,image/png,image/webp";
+function BlocNumero({ role, n, titre, aide }: { role: NumeroContact["role"]; n?: NumeroContact; titre: string; aide: string }) {
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-seddya border border-bordure bg-fond p-4">
+      <legend className="px-1 font-semibold">{titre}</legend>
+      <p className="-mt-1 text-sm text-encre-douce">{aide}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Champ
+          libelle="Numéro"
+          icone={<IcTelephone />}
+          prefixe="+221"
+          name={`${role}_numero`}
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          required={role === "principal"}
+          pattern="\s*(\+?221)?[\s.]*(7[05678]|3[03])([\s.]*\d){7}\s*"
+          defaultValue={n ? formaterTelephone(n.numero) : ""}
+          placeholder="77 123 45 67"
+          messageErreur="Numéro sénégalais à 9 chiffres (ex. 77 123 45 67)."
+          aide="Sans l’indicatif : il est ajouté automatiquement."
+        />
+        <Champ libelle="Libellé (facultatif)" icone={<IcTexte />} name={`${role}_libelle`} maxLength={40} defaultValue={n?.libelle ?? ""} placeholder={role === "principal" ? "Commandes" : "Service client"} />
+      </div>
+      <div className="flex flex-wrap gap-x-8">
+        <Interrupteur name={`${role}_whatsapp`} defaultChecked={n ? n.whatsapp : role === "principal"} libelle="WhatsApp" description={role === "principal" ? "Reçoit les commandes." : "Bouton WhatsApp en pied de page."} />
+        <Interrupteur name={`${role}_appel`} defaultChecked={n ? n.appel : true} libelle="Appel" description="Proposé sur « Appeler »." />
+      </div>
+    </fieldset>
+  );
+}
 
 async function Contenu() {
   await connection();
   const c = await lireContenu();
+  const principal = c.telephones.find((t) => t.role === "principal");
+  const secondaire = c.telephones.find((t) => t.role === "secondaire");
   return (
     <>
-      <Carte titre="Logo">
-        {c.logo.url && (
-          <div className="flex h-16 items-center rounded-seddya bg-fond px-4">
-            <Photo src={c.logo.url} alt={c.logo.alt} width={160} height={48} className="h-12 w-auto" />
-          </div>
-        )}
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
-          <input type="hidden" name="cle" value="logo" />
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Fichier du logo (PNG transparent conseillé, 5 Mo max)</span>
-            <input type="file" name="fichier" accept={FORMATS} className="py-2" />
-          </label>
-          <Champ libelle="Nom affiché si le logo ne charge pas" name="alt" defaultValue={c.logo.alt} maxLength={80} />
-          {c.logo.url && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="retirer" className="size-5 accent-cuivre" /> Retirer le logo (afficher le nom)
-            </label>
-          )}
-          <BoutonEnvoi className="self-start">Enregistrer le logo</BoutonEnvoi>
+      <Carte titre="Numéros de téléphone" icone={<IcTelephone />} description="Affichés dans le panier et le pied de page de la boutique.">
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
+          <input type="hidden" name="cle" value="telephones" />
+          <BlocNumero role="principal" n={principal} titre="Numéro WhatsApp principal" aide="Reçoit les commandes « Commander sur WhatsApp »." />
+          <BlocNumero role="secondaire" n={secondaire} titre="Deuxième numéro" aide="Facultatif : laissez vide pour ne pas l’afficher." />
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les numéros</BoutonEnvoi>
         </Formulaire>
       </Carte>
 
-      <Carte titre="Bannière de l’accueil">
-        {c.banniere.imageUrl && (
-          <div className="relative aspect-[3/2] overflow-hidden rounded-seddya bg-fond-doux">
-            <Photo src={c.banniere.imageUrl} alt="" fill sizes="600px" className="object-cover" />
-          </div>
-        )}
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+      <Carte titre="Logo" icone={<IcMagasin />} description="Affiché en haut à gauche de la boutique.">
+        <ImportLogo url={c.logo.url} alt={c.logo.alt} />
+      </Carte>
+
+      <Carte titre="Bannière de l’accueil" icone={<IcImage />}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
           <input type="hidden" name="cle" value="banniere" />
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Nouvelle image (laisser vide pour garder l’actuelle)</span>
-            <input type="file" name="fichier" accept={FORMATS} className="py-2" />
-          </label>
-          <Champ libelle="Titre" name="titre" defaultValue={c.banniere.titre} maxLength={160} />
-          <Champ libelle="Sous-titre" name="texte" defaultValue={c.banniere.texte} maxLength={300} />
-          <BoutonEnvoi className="self-start">Enregistrer la bannière</BoutonEnvoi>
+          <DeposerImage libelle="Image de la bannière" name="fichier" apercuActuel={c.banniere.imageUrl} aide="Laissez vide pour garder l’image actuelle. JPEG, PNG ou WebP · 5 Mo max." />
+          <Champ libelle="Titre" icone={<IcTexte />} name="titre" defaultValue={c.banniere.titre} maxLength={160} compteur />
+          <Champ libelle="Sous-titre" icone={<IcTexte />} name="texte" defaultValue={c.banniere.texte} maxLength={300} compteur />
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer la bannière</BoutonEnvoi>
         </Formulaire>
       </Carte>
 
-      <Carte titre="Numéro WhatsApp">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
-          <input type="hidden" name="cle" value="whatsapp" />
-          <Champ
-            libelle="Numéro avec indicatif"
-            name="numero"
-            type="tel"
-            inputMode="tel"
-            defaultValue={c.whatsapp.numero}
-            placeholder="221 77 123 45 67"
-            aide="Reçoit les commandes WhatsApp et sert au bouton « Appeler »."
-          />
-          <BoutonEnvoi className="self-start">Enregistrer le numéro</BoutonEnvoi>
-        </Formulaire>
-      </Carte>
-
-      <Carte titre="Pixel Meta (pubs Facebook / Instagram)">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+      <Carte titre="Pixel Meta" icone={<IcCible />} description="Mesure les visites et commandes venues des pubs Facebook / Instagram.">
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
           <input type="hidden" name="cle" value="meta" />
           <Champ
             libelle="ID Pixel Meta"
+            icone={<IcCible />}
             name="pixel_id"
             inputMode="numeric"
             pattern="[0-9]{5,20}"
             maxLength={20}
             defaultValue={c.meta.pixelId}
             placeholder="123456789012345"
+            messageErreur="Uniquement des chiffres (15 ou 16 en général)."
             aide="Dans Meta Events Manager > Sources de données. Laissez vide pour désactiver le Pixel."
           />
-          <BoutonEnvoi className="self-start">Enregistrer le Pixel</BoutonEnvoi>
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer le Pixel</BoutonEnvoi>
         </Formulaire>
       </Carte>
 
-      <Carte titre="Textes des pages">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+      <Carte titre="Textes des pages" icone={<IcContenu />}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
           <input type="hidden" name="cle" value="textes" />
-          <Champ libelle="Titre de la section produits (accueil)" name="populaires" defaultValue={c.textes.populaires} maxLength={80} />
-          <Champ libelle="Panier vide" name="panier_vide" defaultValue={c.textes.panierVide} maxLength={200} />
+          <Champ libelle="Titre de la section produits (accueil)" icone={<IcTexte />} name="populaires" defaultValue={c.textes.populaires} maxLength={80} />
+          <Champ libelle="Panier vide" icone={<IcTexte />} name="panier_vide" defaultValue={c.textes.panierVide} maxLength={200} compteur />
           <Zone libelle="Note de livraison (panier)" name="livraison" rows={2} defaultValue={c.textes.livraison} maxLength={300} />
           <Zone libelle="Message après une commande sans WhatsApp" name="confirmation" rows={2} defaultValue={c.textes.confirmation} maxLength={300} />
-          <BoutonEnvoi className="self-start">Enregistrer les textes</BoutonEnvoi>
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les textes</BoutonEnvoi>
         </Formulaire>
       </Carte>
 
-      <Carte titre="Pied de page">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+      <Carte titre="Pied de page" icone={<IcTexte />}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
           <input type="hidden" name="cle" value="footer" />
           <Zone libelle="Texte" name="texte" rows={2} defaultValue={c.footer.texte} maxLength={500} />
-          <BoutonEnvoi className="self-start">Enregistrer</BoutonEnvoi>
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer</BoutonEnvoi>
         </Formulaire>
       </Carte>
 
-      <Carte titre="Mentions légales">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+      <Carte titre="Mentions légales" icone={<IcTexte />}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
           <input type="hidden" name="cle" value="mentions_legales" />
           <Zone libelle="Texte complet" name="texte" rows={10} defaultValue={c.mentionsLegales.texte} maxLength={20000} />
-          <BoutonEnvoi className="self-start">Enregistrer</BoutonEnvoi>
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer</BoutonEnvoi>
         </Formulaire>
       </Carte>
     </>
@@ -118,7 +121,7 @@ async function Contenu() {
 
 export default function PageContenu() {
   return (
-    <PageAdmin titre="Contenu du site">
+    <PageAdmin titre="Contenu du site" sousTitre="Chaque enregistrement met la boutique à jour immédiatement.">
       <Suspense fallback={<Chargement />}>
         <Contenu />
       </Suspense>

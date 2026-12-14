@@ -5,16 +5,18 @@ import Link from "next/link";
 import { Photo } from "@/components/Photo";
 import { IconeTelephone } from "@/components/Icones";
 import { passerCommande, type ResultatCommande } from "@/lib/commande/actions";
-import { chiffres } from "@/lib/commande/whatsapp";
 import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
 import { formaterPrix } from "@/lib/format";
 import { QUANTITE_MAX } from "@/lib/commande/validation";
 import { lireUtm, suivre } from "@/lib/client/meta";
-import type { TextesPages } from "@/lib/donnees/types";
+import type { NumeroContact, TextesPages } from "@/lib/donnees/types";
+import { formaterTelephone, telephoneInternational } from "@/lib/format";
+import { Champ, Spinner, Zone } from "@/components/formulaire/Champs";
+import { IcEnvoi as IcEnvoiMessage, IcLocalisation, IcPersonne, IcTelephone } from "@/components/Pictos";
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
 
-export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; textes: TextesPages }) {
+export function Panier({ telephones, textes }: { telephones: NumeroContact[]; textes: TextesPages }) {
   const lignes = usePanier();
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -22,8 +24,9 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   const total = totalPanier(lignes);
+  // Erreur du serveur rattachée au bon champ (ex. « Téléphone invalide »).
+  const erreurChamp = (debut: string) => (formulaire && erreur?.startsWith(debut) ? erreur : null);
   const articles = lignes.map((l) => ({ variantId: l.variantId, quantite: l.quantite }));
-  const tel = chiffres(numeroTelephone);
   const evenement = () => ({
     content_ids: lignes.map((l) => l.produitSlug),
     content_type: "product",
@@ -130,13 +133,19 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
         >
           {enCours && !formulaire ? "Envoi…" : "Commander sur WhatsApp"}
         </button>
-        <div className="flex gap-3">
-          {tel && (
-            <a href={`tel:+${tel}`} onClick={() => suivre("Contact", evenement())} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-bordure bg-surface px-4 font-medium">
+        <div className="flex flex-wrap gap-3">
+          {telephones.map((t) => (
+            <a
+              key={t.role}
+              href={`tel:+${telephoneInternational(t.numero)}`}
+              onClick={() => suivre("Contact", evenement())}
+              aria-label={`Appeler ${t.libelle || ""} ${formaterTelephone(t.numero)}`}
+              className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-bordure bg-surface px-4 font-medium"
+            >
               <IconeTelephone className="size-5" />
-              Appeler
+              {telephones.length > 1 ? t.libelle || formaterTelephone(t.numero) : "Appeler"}
             </a>
-          )}
+          ))}
           <button
             type="button"
             onClick={() => setFormulaire((v) => !v)}
@@ -149,10 +158,49 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
       </div>
 
       {formulaire && (
-        <form onSubmit={envoyerFormulaire} className="relative flex flex-col gap-4 rounded-seddya bg-surface p-4">
-          <Champ nom="nom" libelle="Nom" autoComplete="name" requis min={2} max={80} />
-          <Champ nom="telephone" libelle="Téléphone (ex. 77 123 45 67)" type="tel" autoComplete="tel" requis min={9} max={20} />
-          <Champ nom="adresse" libelle="Adresse de livraison" autoComplete="street-address" requis min={5} max={300} />
+        <form onSubmit={envoyerFormulaire} className="relative flex flex-col gap-4 rounded-seddya border border-bordure bg-surface p-4">
+          <h2 className="text-lg font-semibold">Vos coordonnées</h2>
+          <Champ
+            libelle="Nom complet"
+            icone={<IcPersonne />}
+            name="nom"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={80}
+            placeholder="Awa Diop"
+            messageErreur="Indiquez votre nom (2 caractères minimum)."
+            erreur={erreurChamp("Nom")}
+          />
+          <Champ
+            libelle="Téléphone"
+            icone={<IcTelephone />}
+            prefixe="+221"
+            name="telephone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            required
+            maxLength={20}
+            pattern="\s*(\+?221)?[\s.]*(7[05678]|3[03])([\s.]*\d){7}\s*"
+            placeholder="77 123 45 67"
+            messageErreur="Numéro sénégalais à 9 chiffres (ex. 77 123 45 67)."
+            aide="Nous vous appelons pour confirmer la livraison."
+            erreur={erreurChamp("Téléphone")}
+          />
+          <Zone
+            libelle="Adresse de livraison"
+            icone={<IcLocalisation />}
+            name="adresse"
+            autoComplete="street-address"
+            required
+            rows={2}
+            minLength={5}
+            maxLength={300}
+            placeholder="Quartier, rue, point de repère"
+            messageErreur="Indiquez votre adresse (5 caractères minimum)."
+            erreur={erreurChamp("Adresse")}
+          />
           {/* Champ piège : invisible pour les personnes, rempli par les robots. */}
           <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
             <label>
@@ -160,7 +208,8 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
               <input name="site_web" type="text" tabIndex={-1} autoComplete="off" />
             </label>
           </div>
-          <button type="submit" disabled={enCours} className="rounded-full bg-encre px-6 font-semibold text-sur-cuivre disabled:opacity-60">
+          <button type="submit" disabled={enCours} aria-busy={enCours} className="inline-flex items-center justify-center gap-2 rounded-full bg-encre px-6 font-semibold text-sur-cuivre disabled:opacity-70">
+            {enCours ? <Spinner /> : <IcEnvoiMessage className="size-4" />}
             {enCours ? "Envoi…" : "Envoyer ma commande"}
           </button>
         </form>
@@ -192,22 +241,5 @@ function LigneArticle({ ligne }: { ligne: LignePanier }) {
         </div>
       </div>
     </li>
-  );
-}
-
-function Champ(props: { nom: string; libelle: string; type?: string; autoComplete?: string; requis?: boolean; min?: number; max?: number }) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm font-medium">{props.libelle}</span>
-      <input
-        name={props.nom}
-        type={props.type ?? "text"}
-        autoComplete={props.autoComplete}
-        required={props.requis}
-        minLength={props.min}
-        maxLength={props.max}
-        className="rounded-seddya border border-bordure bg-fond px-3"
-      />
-    </label>
   );
 }

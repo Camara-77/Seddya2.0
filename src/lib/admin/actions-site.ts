@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { clientAdmin } from "./garde";
+import { telephoneSenegalValide } from "@/lib/commande/validation";
 import { echec, envoyerImage, executer, fichierImage, reussite, texte, type EtatAction } from "./outils";
 
 type Valeur = Record<string, unknown>;
@@ -11,7 +12,7 @@ async function lireValeur(supabase: Awaited<ReturnType<typeof clientAdmin>>, cle
   return (data?.valeur as Valeur | undefined) ?? {};
 }
 
-const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta"] as const;
+const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta", "telephones"] as const;
 type Section = (typeof SECTIONS)[number];
 
 export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -61,6 +62,31 @@ export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<E
         valeur = { pixel_id: pixelId };
         break;
       }
+      case "telephones": {
+        const lire = (role: "principal" | "secondaire") => {
+          const brut = texte(fd, `${role}_numero`, 30).replace(/\D/g, "");
+          return {
+            role,
+            numero: brut.length === 9 ? `221${brut}` : brut,
+            libelle: texte(fd, `${role}_libelle`, 40),
+            whatsapp: fd.get(`${role}_whatsapp`) === "on",
+            appel: fd.get(`${role}_appel`) === "on",
+          };
+        };
+        const principal = lire("principal");
+        const secondaire = lire("secondaire");
+        if (!principal.numero) return echec("Le numéro principal est obligatoire : il reçoit les commandes WhatsApp.");
+        for (const [n, nom] of [[principal, "principal"], [secondaire, "deuxième"]] as const) {
+          if (n.numero && !telephoneSenegalValide(n.numero)) return echec(`Numéro ${nom} invalide : 9 chiffres sénégalais (ex. 77 123 45 67).`);
+          if (n.numero && !n.whatsapp && !n.appel) return echec(`Cochez WhatsApp, Appel ou les deux pour le numéro ${nom}.`);
+        }
+        if (!principal.whatsapp) return echec("Le numéro principal doit accepter WhatsApp : il reçoit les commandes.");
+        valeur = { principal, secondaire: secondaire.numero ? secondaire : null };
+        // Garde l'ancienne clé « whatsapp » alignée (commandes WhatsApp).
+        const { error: e } = await supabase.from("site_content").upsert({ cle: "whatsapp", valeur: { numero: principal.numero } });
+        if (e) return echec("Enregistrement impossible.");
+        break;
+      }
       case "whatsapp": {
         const numero = texte(fd, "numero", 30).replace(/[^\d+]/g, "");
         if (numero && numero.replace(/\D/g, "").length < 8) return echec("Numéro trop court : indiquez-le avec l’indicatif (ex. 221 77 123 45 67).");
@@ -84,8 +110,27 @@ export async function changerStatut(_: EtatAction, fd: FormData): Promise<EtatAc
     const statut = texte(fd, "statut", 20) as (typeof STATUTS)[number];
     if (!STATUTS.includes(statut)) return echec("Statut inconnu.");
     const { error } = await supabase.from("orders").update({ statut }).eq("id", texte(fd, "id", 40));
+    if (error) {
+      if (error.message.includes("Stock insuffisant")) return echec(`${error.message} : mettez le stock à jour avant de valider.`);
+      return echec("Changement impossible.");
+    }
+    refresh();
+    return reussite(
+      { validee: "Commande validée : stock déduit.", livree: "Commande marquée livrée.", annulee: "Commande annulée.", recue: "Commande remise en « Reçue »." }[statut],
+    );
+  });
+}
+
+const STATUTS_MESSAGE = ["nouveau", "traite", "archive"] as const;
+
+export async function changerStatutMessage(_: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const supabase = await clientAdmin();
+    const statut = texte(fd, "statut", 20) as (typeof STATUTS_MESSAGE)[number];
+    if (!STATUTS_MESSAGE.includes(statut)) return echec("Statut inconnu.");
+    const { error } = await supabase.from("support_messages").update({ statut }).eq("id", texte(fd, "id", 40));
     if (error) return echec("Changement impossible.");
     refresh();
-    return reussite("Statut mis à jour.");
+    return reussite({ nouveau: "Marqué comme nouveau.", traite: "Marqué comme traité.", archive: "Message archivé." }[statut]);
   });
 }

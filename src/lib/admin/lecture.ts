@@ -128,3 +128,46 @@ export async function ventes(maintenant = new Date()): Promise<Periode[]> {
   };
   return [calcul("Aujourd’hui", jour), calcul("Cette semaine", semaine), calcul("Ce mois-ci", mois)];
 }
+
+// Compteurs de la navigation : commandes « Reçue » et messages « Nouveau ».
+// Si la table des messages n'existe pas encore (maj-0005 non collée), on compte 0.
+export async function compteursAdmin(): Promise<{ commandes: number; messages: number }> {
+  const supabase = await clientAdmin();
+  const [c, m] = await Promise.all([
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("statut", "recue"),
+    supabase.from("support_messages").select("id", { count: "exact", head: true }).eq("statut", "nouveau"),
+  ]);
+  return { commandes: c.count ?? 0, messages: m.error ? 0 : (m.count ?? 0) };
+}
+
+export type StatutMessage = "nouveau" | "traite" | "archive";
+export const STATUTS_MESSAGE: { valeur: StatutMessage; libelle: string }[] = [
+  { valeur: "nouveau", libelle: "Nouveaux" },
+  { valeur: "traite", libelle: "Traités" },
+  { valeur: "archive", libelle: "Archivés" },
+];
+export type MessageAdmin = {
+  id: string;
+  telephone: string | null;
+  email: string | null;
+  message: string;
+  statut: StatutMessage;
+  created_at: string;
+};
+
+// null = la table n'existe pas encore (migration 0005 à appliquer).
+export async function messagesAdmin(statut: StatutMessage | null): Promise<MessageAdmin[] | null> {
+  const supabase = await clientAdmin();
+  let requete = supabase
+    .from("support_messages")
+    .select("id, telephone, email, message, statut, created_at")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (statut) requete = requete.eq("statut", statut);
+  const { data, error } = await requete;
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return null;
+    throw error;
+  }
+  return data as MessageAdmin[];
+}

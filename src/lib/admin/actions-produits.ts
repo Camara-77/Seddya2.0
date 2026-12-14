@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { clientAdmin, ErreurAdmin, type ClientAdmin } from "./garde";
 import {
@@ -225,10 +225,13 @@ export async function majStock(_: EtatAction, fd: FormData): Promise<EtatAction>
     const supabase = await clientAdmin();
     const stock = entier(fd, "stock");
     if (stock === null) return echec("Stock invalide.");
-    const { error } = await supabase.from("variants").update({ stock }).eq("id", texte(fd, "id", 40));
-    if (error) return echec("Enregistrement impossible.");
+    if (stock > 100000) return echec("Stock trop élevé (100 000 max).");
+    const { data, error } = await supabase.from("variants").update({ stock }).eq("id", texte(fd, "id", 40)).select("id");
+    if (error) return echec("Enregistrement impossible. Réessayez.");
+    if (!data?.length) return echec("Variante introuvable : rechargez la page.");
     updateTag("catalogue");
-    return reussite("Stock enregistré.");
+    refresh();
+    return reussite(`Stock enregistré : ${stock}.`);
   });
 }
 

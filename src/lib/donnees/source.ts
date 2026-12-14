@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
 import { categoriesDemo, contenuDemo, produitsDemo, textesParDefaut } from "./demo";
-import type { Categorie, ContenuSite, Produit } from "./types";
+import type { Categorie, ContenuSite, NumeroContact, Produit } from "./types";
 
 // Lecture des données de la boutique : Supabase si configuré, sinon jeu de démonstration.
 // Si Supabase est configuré mais ne répond pas (tables pas encore créées, réseau…),
@@ -114,6 +114,15 @@ async function lireContenuBase(): Promise<ContenuSite> {
   const mentions = parCle.get("mentions_legales") ?? {};
   const textes = parCle.get("textes") ?? {};
   const meta = parCle.get("meta") ?? {};
+  const tels = parCle.get("telephones") ?? {};
+  const lireNumero = (role: NumeroContact["role"]): NumeroContact | null => {
+    const v = (tels[role] ?? {}) as Valeur;
+    const numero = texte(v.numero).replace(/\D/g, "");
+    if (!numero) return null;
+    return { role, numero, libelle: texte(v.libelle), whatsapp: v.whatsapp === true, appel: v.appel !== false };
+  };
+  const telephones = [lireNumero("principal"), lireNumero("secondaire")].filter((n): n is NumeroContact => n !== null);
+  const numeroCommandes = telephones.find((n) => n.role === "principal")?.numero ?? texte(whatsapp.numero);
   const pixelId = texte(meta.pixel_id);
   return {
     logo: { url: texteOuNull(logo.url), alt: texte(logo.alt, "Seddya") },
@@ -122,10 +131,16 @@ async function lireContenuBase(): Promise<ContenuSite> {
       texte: texte(banniere.texte),
       imageUrl: texteOuNull(banniere.image_url),
     },
-    whatsapp: { numero: texte(whatsapp.numero) },
+    whatsapp: { numero: numeroCommandes },
     footer: { texte: texte(footer.texte) },
     mentionsLegales: { texte: texte(mentions.texte) },
     meta: { pixelId: /^\d{5,20}$/.test(pixelId) ? pixelId : "" },
+    telephones:
+      telephones.length > 0
+        ? telephones
+        : numeroCommandes
+          ? [{ role: "principal", numero: numeroCommandes, libelle: "", whatsapp: true, appel: true }]
+          : [],
     textes: {
       populaires: texte(textes.populaires) || textesParDefaut.populaires,
       panierVide: texte(textes.panier_vide) || textesParDefaut.panierVide,

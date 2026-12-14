@@ -37,7 +37,17 @@ export type ContenuSite = {
   footer: { texte: string };
   mentionsLegales: { texte: string };
   meta: { pixelId: string };
+  /** Numéros affichés (principal en premier), sans les numéros vides. */
+  telephones: NumeroContact[];
   textes: TextesPages;
+};
+
+export type NumeroContact = {
+  role: "principal" | "secondaire";
+  numero: string;
+  libelle: string;
+  whatsapp: boolean;
+  appel: boolean;
 };
 
 export type TextesPages = {

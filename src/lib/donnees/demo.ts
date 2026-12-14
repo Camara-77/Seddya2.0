@@ -104,4 +104,5 @@ export const contenuDemo: ContenuSite = {
   mentionsLegales: { texte: "Seddya, boutique en ligne à Dakar (Sénégal)." },
   textes: textesParDefaut,
   meta: { pixelId: "" },
+  telephones: [],
 };

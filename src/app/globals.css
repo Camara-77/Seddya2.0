@@ -11,8 +11,18 @@
   --seddya-surface: #ffffff;
   --seddya-bordure: #e4d9cc;
   --seddya-sur-cuivre: #ffffff;
+  /* Statuts du back-office */
+  --seddya-bleu: #1f5fa8;
+  --seddya-bleu-doux: #e3edf8;
+  --seddya-vert: #2f7a4f;
+  --seddya-vert-doux: #e2f1e8;
+  --seddya-gris: #6b6e73;
+  --seddya-gris-doux: #ecebe9;
+  --seddya-cuivre-doux: #f6e3d9;
 
   --seddya-rayon: 12px;
+  --seddya-rayon-champ: 14px;
+  --seddya-champ-fond: #fbf8f4;
   --seddya-tactile: 44px; /* zone tactile minimale */
   --seddya-texte-min: 13px; /* aucune taille de texte en dessous */
 
@@ -41,6 +51,13 @@ html.lite {
   --color-surface: var(--seddya-surface);
   --color-bordure: var(--seddya-bordure);
   --color-sur-cuivre: var(--seddya-sur-cuivre);
+  --color-bleu: var(--seddya-bleu);
+  --color-bleu-doux: var(--seddya-bleu-doux);
+  --color-vert: var(--seddya-vert);
+  --color-vert-doux: var(--seddya-vert-doux);
+  --color-gris: var(--seddya-gris);
+  --color-gris-doux: var(--seddya-gris-doux);
+  --color-cuivre-doux: var(--seddya-cuivre-doux);
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --radius-seddya: var(--seddya-rayon);
@@ -90,6 +107,40 @@ html {
 }
 
 /* Galerie : défilement horizontal avec aimantation, sans barre visible. */
+/* Champs de formulaire modernes : 48 px, coins 14 px, fond légèrement teinté, anneau cuivre au focus (outline, pas d'ombre). */
+@utility champ-cadre {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: var(--seddya-rayon-champ);
+  border: 1px solid var(--seddya-bordure);
+  background: var(--seddya-champ-fond);
+  color: var(--seddya-encre);
+  transition: border-color 0.15s, background-color 0.15s;
+  &:hover {
+    border-color: color-mix(in srgb, var(--seddya-cuivre) 35%, var(--seddya-bordure));
+  }
+  &:focus-within {
+    border-color: var(--seddya-cuivre);
+    background: var(--seddya-surface);
+    outline: 2px solid color-mix(in srgb, var(--seddya-cuivre) 45%, transparent);
+    outline-offset: 1px;
+  }
+  &[data-invalide="true"] {
+    border-color: var(--seddya-cuivre);
+    background: var(--seddya-cuivre-doux);
+  }
+  & :is(input, select, textarea) {
+    min-height: 3rem;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    outline: none;
+  }
+}
+
 @utility defilement-x {
   overflow-x: auto;
   scroll-snap-type: x mandatory;

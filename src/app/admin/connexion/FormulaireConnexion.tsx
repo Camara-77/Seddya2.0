@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Champ, Spinner } from "@/components/formulaire/Champs";
+import { IcAlerte, IcCadenas, IcEmail, IcSortie } from "@/components/Pictos";
 
 export function FormulaireConnexion() {
   const router = useRouter();
@@ -35,19 +37,16 @@ export function FormulaireConnexion() {
 
   return (
     <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span>E-mail</span>
-        <input name="email" type="email" autoComplete="email" required
-          className="rounded-seddya border border-bordure bg-fond px-3" />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span>Mot de passe</span>
-        <input name="password" type="password" autoComplete="current-password" required
-          className="rounded-seddya border border-bordure bg-fond px-3" />
-      </label>
-      {erreur && <p role="alert" className="text-cuivre">{erreur}</p>}
-      <button type="submit" disabled={envoi}
-        className="rounded-seddya bg-cuivre px-4 font-semibold text-sur-cuivre hover:bg-cuivre-fonce disabled:opacity-60">
+      <Champ libelle="E-mail" icone={<IcEmail />} name="email" type="email" autoComplete="email" required messageErreur="Indiquez une adresse e-mail valide." />
+      <Champ libelle="Mot de passe" icone={<IcCadenas />} name="password" type="password" autoComplete="current-password" required messageErreur="Indiquez votre mot de passe." />
+      {erreur && (
+        <p role="alert" className="flex items-center gap-2 rounded-seddya bg-cuivre-doux px-3 py-2 text-sm font-medium text-cuivre">
+          <IcAlerte className="size-5" /> {erreur}
+        </p>
+      )}
+      <button type="submit" disabled={envoi} aria-busy={envoi}
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-cuivre px-4 font-semibold text-sur-cuivre hover:bg-cuivre-fonce disabled:opacity-70">
+        {envoi ? <Spinner /> : <IcSortie className="size-4 rotate-180" />}
         {envoi ? "Connexion…" : "Se connecter"}
       </button>
     </form>
