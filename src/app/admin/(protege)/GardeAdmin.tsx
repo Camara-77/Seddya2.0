@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { NavAdmin } from "@/components/admin/NavAdmin";
 import { NonConfigure } from "@/components/admin/NonConfigure";
+import { BasePasPrete } from "@/components/admin/BasePasPrete";
+import { etatBase } from "@/lib/donnees/source";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigure } from "@/lib/supabase/public";
 import { seDeconnecter } from "../actions";
@@ -10,6 +12,7 @@ import { seDeconnecter } from "../actions";
 export async function GardeAdmin({ children }: { children: ReactNode }) {
   const supabase = await createClient().catch(() => null);
   if (!supabase || !supabaseConfigure()) return <NonConfigure />;
+  if ((await etatBase()) === "indisponible") return <BasePasPrete />;
 
   const {
     data: { user },

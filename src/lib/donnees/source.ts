@@ -4,6 +4,9 @@ import { categoriesDemo, contenuDemo, produitsDemo, textesParDefaut } from "./de
 import type { Categorie, ContenuSite, Produit } from "./types";
 
 // Lecture des données de la boutique : Supabase si configuré, sinon jeu de démonstration.
+// Si Supabase est configuré mais ne répond pas (tables pas encore créées, réseau…),
+// la boutique ne plante pas : elle bascule sur la démonstration et etatBase() le signale.
+// Les erreurs ne sont pas mises en cache : la base est réessayée à chaque rendu.
 // Étiquettes de cache : "catalogue" et "contenu" (à invalider depuis le back-office).
 
 type LigneProduit = {
@@ -44,7 +47,7 @@ function versProduit(l: LigneProduit): Produit {
   };
 }
 
-export async function listerProduits(): Promise<Produit[]> {
+async function listerProduitsBase(): Promise<Produit[]> {
   "use cache";
   cacheTag("catalogue");
   cacheLife("hours");
@@ -59,7 +62,7 @@ export async function listerProduits(): Promise<Produit[]> {
   return (data as unknown as LigneProduit[]).map(versProduit);
 }
 
-export async function produitParSlug(slug: string): Promise<Produit | null> {
+async function produitParSlugBase(slug: string): Promise<Produit | null> {
   "use cache";
   cacheTag("catalogue");
   cacheLife("hours");
@@ -75,7 +78,7 @@ export async function produitParSlug(slug: string): Promise<Produit | null> {
   return data ? versProduit(data as unknown as LigneProduit) : null;
 }
 
-export async function listerCategories(): Promise<Categorie[]> {
+async function listerCategoriesBase(): Promise<Categorie[]> {
   "use cache";
   cacheTag("catalogue");
   cacheLife("hours");
@@ -93,7 +96,7 @@ type Valeur = Record<string, unknown>;
 const texte = (v: unknown, defaut = ""): string => (typeof v === "string" ? v : defaut);
 const texteOuNull = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-export async function lireContenu(): Promise<ContenuSite> {
+async function lireContenuBase(): Promise<ContenuSite> {
   "use cache";
   cacheTag("contenu");
   cacheLife("hours");
@@ -125,4 +128,48 @@ export async function lireContenu(): Promise<ContenuSite> {
       confirmation: texte(textes.confirmation) || textesParDefaut.confirmation,
     },
   };
+}
+
+// ---- Points d'entrée publics : repli sur la démonstration en cas d'échec ----
+
+function signaler(e: unknown) {
+  console.warn(`[Seddya] Base Supabase indisponible, données de démonstration utilisées : ${e instanceof Error ? e.message : e}`);
+}
+
+async function avecRepli<T>(lecture: () => Promise<T>, demo: () => T): Promise<T> {
+  if (!supabaseConfigure()) return demo();
+  try {
+    return await lecture();
+  } catch (e) {
+    signaler(e);
+    return demo();
+  }
+}
+
+export const listerProduits = () => avecRepli(listerProduitsBase, () => produitsDemo);
+export const produitParSlug = (slug: string) =>
+  avecRepli(() => produitParSlugBase(slug), () => produitsDemo.find((p) => p.slug === slug) ?? null);
+export const listerCategories = () => avecRepli(listerCategoriesBase, () => categoriesDemo);
+export const lireContenu = () => avecRepli(lireContenuBase, () => contenuDemo);
+
+export type EtatBase = "demo" | "ok" | "indisponible";
+
+async function verifierBase(): Promise<true> {
+  "use cache";
+  cacheTag("contenu");
+  cacheLife("hours");
+  const { error } = await createPublicClient().from("site_content").select("cle").limit(1);
+  if (error) throw new Error(error.message);
+  return true;
+}
+
+// « demo » : Supabase non configuré ; « indisponible » : configuré mais tables absentes ou injoignable.
+export async function etatBase(): Promise<EtatBase> {
+  if (!supabaseConfigure()) return "demo";
+  try {
+    await verifierBase();
+    return "ok";
+  } catch {
+    return "indisponible";
+  }
 }
