@@ -50,20 +50,7 @@ async function Contenu() {
   const secondaire = c.telephones.find((t) => t.role === "secondaire");
   return (
     <>
-      <Carte titre="Numéros de téléphone" icone={<IcTelephone />} description="Affichés dans le panier et le pied de page de la boutique.">
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
-          <input type="hidden" name="cle" value="telephones" />
-          <BlocNumero role="principal" n={principal} titre="Numéro WhatsApp principal" aide="Reçoit les commandes « Commander sur WhatsApp »." />
-          <BlocNumero role="secondaire" n={secondaire} titre="Deuxième numéro" aide="Facultatif : laissez vide pour ne pas l’afficher." />
-          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les numéros</BoutonEnvoi>
-        </Formulaire>
-      </Carte>
-
-      <Carte titre="Logo" icone={<IcMagasin />} description="Affiché en haut à gauche de la boutique.">
-        <ImportLogo url={c.logo.url} alt={c.logo.alt} />
-      </Carte>
-
-      <Carte titre="Bannière de l’accueil" icone={<IcImage />} description="Carrousel de 1 à 10 slides : photo, titre, sous-titre et bouton.">
+      <Carte titre="Bannière de l’accueil (carrousel)" icone={<IcImage />} description="Jusqu’à 10 photos qui défilent en haut de l’accueil. Ajoutez vos photos, puis réglez les textes si vous voulez.">
         {slides ? (
           <GestionSlides slides={slides} />
         ) : (
@@ -80,6 +67,19 @@ async function Contenu() {
             <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer la bannière</BoutonEnvoi>
           </Formulaire>
         )}
+      </Carte>
+
+      <Carte titre="Numéros de téléphone" icone={<IcTelephone />} description="Affichés dans le panier et le pied de page de la boutique.">
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
+          <input type="hidden" name="cle" value="telephones" />
+          <BlocNumero role="principal" n={principal} titre="Numéro WhatsApp principal" aide="Reçoit les commandes « Commander sur WhatsApp »." />
+          <BlocNumero role="secondaire" n={secondaire} titre="Deuxième numéro" aide="Facultatif : laissez vide pour ne pas l’afficher." />
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les numéros</BoutonEnvoi>
+        </Formulaire>
+      </Carte>
+
+      <Carte titre="Logo" icone={<IcMagasin />} description="Affiché en haut à gauche de la boutique.">
+        <ImportLogo url={c.logo.url} alt={c.logo.alt} />
       </Carte>
 
       <Carte titre="Réseaux sociaux" icone={<IcLien />} description="Logos affichés dans le pied de page de la boutique.">

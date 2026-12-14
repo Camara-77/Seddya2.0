@@ -204,14 +204,26 @@ html {
     outline: 2px solid var(--seddya-cuivre);
     outline-offset: 2px;
   }
-  & input {
+  /* Un seul anneau de focus : celui de la pilule (pas de bordure ni d'outline sur le champ intérieur). */
+  & input,
+  & input:focus,
+  & input:focus-visible {
     min-height: 2.75rem;
     width: 100%;
     min-width: 0;
     border: 0;
+    border-radius: 0;
     background: transparent;
+    box-shadow: none;
     color: inherit;
     outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  & input::-webkit-search-decoration,
+  & input::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
   }
   & input::placeholder {
     color: var(--seddya-encre-douce);
@@ -256,6 +268,11 @@ button,
 :focus-visible {
   outline: 2px solid var(--seddya-cuivre);
   outline-offset: 2px;
+}
+/* Dans une pilule ou un cadre, c'est le conteneur qui porte l'anneau (:focus-within) : pas de second contour sur le champ. */
+.champ-recherche input:focus-visible,
+.champ-cadre :is(input, select, textarea):focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
