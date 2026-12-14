@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -9,8 +9,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Seddya",
-  description: "Boutique Seddya — Dakar",
+  title: { default: "Seddya — Thermos et bouteilles isothermes à Dakar", template: "%s · Seddya" },
+  description: "Thermos, bouteilles et tasses isothermes livrés à Dakar. Commande simple sur WhatsApp, par téléphone ou en ligne.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f8f3ec",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

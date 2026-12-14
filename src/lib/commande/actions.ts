@@ -4,7 +4,7 @@ import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
 import { lireContenu, listerProduits } from "@/lib/donnees/source";
 import type { ArticleCommande } from "@/lib/donnees/types";
 import { formaterPrix, libelleVariante } from "@/lib/format";
-import { headers } from "next/headers";
+import { ipVisiteur } from "@/lib/ip";
 import { lienWhatsApp } from "./whatsapp";
 import { autoriser } from "./limite";
 import { LIGNES_MAX, LIMITES, QUANTITE_MAX, messagePublic, telephoneSenegalValide } from "./validation";
@@ -52,8 +52,7 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
     return { ok: true, reference: "OK", totalFcfa: 0, lienWhatsApp: null };
   }
 
-  const entetes = await headers();
-  const ip = entetes.get("x-forwarded-for")?.split(",")[0]?.trim() || entetes.get("x-real-ip") || "inconnue";
+  const ip = await ipVisiteur();
   if (!autoriser(ip)) return { ok: false, erreur: "Trop de commandes : réessayez dans quelques minutes." };
 
   // Prix relus côté serveur : on ne fait jamais confiance au prix envoyé par le navigateur.

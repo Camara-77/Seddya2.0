@@ -64,3 +64,14 @@ export const IcAlerte = (p: P) => (<Icone {...p}><circle cx="12" cy="12" r="10" 
 export const IcCoche = (p: P) => (<Icone {...p}><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></Icone>);
 export const IcChevronBas = (p: P) => (<Icone {...p}><path d="m6 9 6 6 6-6" /></Icone>);
 export const IcSlug = (p: P) => (<Icone {...p}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></Icone>);
+
+// Boutique : navigation, panier, recherche.
+export const IcAccueil = (p: P) => (<Icone {...p}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></Icone>);
+export const IcCatalogue = (p: P) => (<Icone {...p}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></Icone>);
+export const IcCoeur = ({ plein, ...p }: P & { plein?: boolean }) => (
+  <Icone {...p}><path fill={plein ? "currentColor" : "none"} d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.3 3.9 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.3 0 5.6 3.3 4.4 6.7C19.5 15.4 12 20 12 20z" /></Icone>
+);
+export const IcPanier = (p: P) => (<Icone {...p}><circle cx="9" cy="20" r="1.3" /><circle cx="18" cy="20" r="1.3" /><path d="M2.5 3h2.3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.4-1.1L21.5 7H6" /></Icone>);
+export const IcPanierAjout = (p: P) => (<Icone {...p}><circle cx="9" cy="20" r="1.3" /><circle cx="18" cy="20" r="1.3" /><path d="M2.5 3h2.3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.4-1.1L21.5 7H17" /><path d="M12 4v6" /><path d="M9 7h6" /></Icone>);
+export const IcRecherche = (p: P) => (<Icone {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icone>);
+export const IcFleche = (p: P) => (<Icone {...p}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Icone>);

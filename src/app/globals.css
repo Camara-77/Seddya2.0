@@ -32,11 +32,21 @@
   --seddya-verre-flou: blur(14px) saturate(1.4);
   --seddya-verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   --seddya-verre-bord: rgba(255, 255, 255, 0.45);
+
+  /* Néomorphisme léger (validé) : ombres très douces, une claire et une chaude. */
+  --seddya-neo-ombre: 6px 6px 14px rgba(120, 84, 52, 0.12), -6px -6px 14px rgba(255, 255, 255, 0.85);
+  --seddya-neo-ombre-legere: 3px 3px 8px rgba(120, 84, 52, 0.1), -3px -3px 8px rgba(255, 255, 255, 0.8);
+  --seddya-neo-creux: inset 2px 2px 5px rgba(120, 84, 52, 0.12), inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+  --seddya-verre-ombre: 0 8px 24px rgba(20, 21, 22, 0.08);
+  --seddya-transition: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 /* Mode allégé (téléphone lent, économie de données) : pas de flou. */
 html.lite {
   --seddya-verre-flou: none;
+  --seddya-neo-ombre: none;
+  --seddya-neo-ombre-legere: none;
+  --seddya-verre-ombre: none;
   --seddya-verre-fond: rgba(255, 252, 248, 0.96);
   --seddya-verre-fond-sombre: rgba(20, 21, 22, 0.78);
 }
@@ -69,7 +79,7 @@ html.lite {
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.375rem;
 
-  /* Pas d'ombre portée : seuls les reflets inset sont permis. */
+  /* Pas d'ombre Tailwind : les seules ombres passent par les jetons neo / verre-flottant ci-dessus. */
   --shadow-2xs: none;
   --shadow-xs: none;
   --shadow-sm: none;
@@ -95,6 +105,35 @@ html {
   backdrop-filter: var(--seddya-verre-flou);
   box-shadow: var(--seddya-verre-reflet);
   border: 1px solid var(--seddya-verre-bord);
+}
+
+/* Verre flottant (en-tête, barre du bas) : reflet + ombre très douce. */
+@utility verre-flottant {
+  background: var(--seddya-verre-fond);
+  -webkit-backdrop-filter: var(--seddya-verre-flou);
+  backdrop-filter: var(--seddya-verre-flou);
+  box-shadow: var(--seddya-verre-reflet), var(--seddya-verre-ombre);
+  border: 1px solid var(--seddya-verre-bord);
+}
+
+/* Néomorphisme : relief doux (neo), petit relief (neo-leger), enfoncé (neo-creux). */
+@utility neo {
+  background: var(--seddya-fond);
+  box-shadow: var(--seddya-neo-ombre);
+}
+@utility neo-leger {
+  background: var(--seddya-fond);
+  box-shadow: var(--seddya-neo-ombre-legere);
+}
+@utility neo-creux {
+  background: var(--seddya-fond);
+  box-shadow: var(--seddya-neo-creux);
+}
+
+/* Micro-transition courte (désactivée par prefers-reduced-motion plus bas). */
+@utility anime {
+  transition: transform var(--seddya-transition), box-shadow var(--seddya-transition), background-color var(--seddya-transition),
+    color var(--seddya-transition), opacity var(--seddya-transition);
 }
 
 @utility verre-sombre {

@@ -44,7 +44,7 @@ export function ContacterAssistance() {
 
   return (
     <>
-      <button type="button" onClick={ouvrir} className="flex items-center gap-2 rounded-full border border-bordure bg-surface px-4 text-sm font-semibold text-encre">
+      <button type="button" onClick={ouvrir} className="anime flex items-center gap-2 rounded-full bg-encre px-4 text-sm font-semibold text-sur-cuivre hover:bg-cuivre">
         <IcMessage className="size-4" />
         Contacter l’assistance
       </button>

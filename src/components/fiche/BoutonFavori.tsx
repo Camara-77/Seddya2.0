@@ -1,9 +1,9 @@
 "use client";
 
-import { IconeCoeur } from "@/components/Icones";
+import { IcCoeur } from "@/components/Pictos";
 import { basculerFavori, useFavoris } from "@/lib/client/favoris";
 
-export function BoutonFavori({ slug, nom }: { slug: string; nom: string }) {
+export function BoutonFavori({ slug, nom, className = "" }: { slug: string; nom: string; className?: string }) {
   const actif = useFavoris().includes(slug);
   return (
     <button
@@ -11,9 +11,9 @@ export function BoutonFavori({ slug, nom }: { slug: string; nom: string }) {
       onClick={() => basculerFavori(slug)}
       aria-pressed={actif}
       aria-label={actif ? `Retirer ${nom} des favoris` : `Ajouter ${nom} aux favoris`}
-      className={`verre flex size-11 items-center justify-center rounded-full ${actif ? "text-cuivre" : "text-encre"}`}
+      className={`verre anime flex size-11 items-center justify-center rounded-full active:scale-90 ${actif ? "text-cuivre" : "text-encre"} ${className}`}
     >
-      <IconeCoeur className="size-6" plein={actif} />
+      <IcCoeur className="size-[22px]" plein={actif} />
     </button>
   );
 }

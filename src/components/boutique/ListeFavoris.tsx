@@ -10,9 +10,9 @@ export function ListeFavoris({ produits }: { produits: Produit[] }) {
   const favoris = produits.filter((p) => slugs.includes(p.slug));
   if (favoris.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 py-8">
-        <p className="text-encre-douce">Touchez le cœur sur un produit pour le retrouver ici.</p>
-        <Link href="/catalogue" className="flex items-center rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre">
+      <div className="neo-leger flex flex-col items-start gap-4 rounded-[22px] p-6">
+        <p className="font-medium">Touchez le cœur sur un produit pour le retrouver ici.</p>
+        <Link href="/catalogue" className="anime flex items-center rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
           Voir le catalogue
         </Link>
       </div>

@@ -3,16 +3,14 @@
 import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { Photo } from "@/components/Photo";
-import { IconeTelephone } from "@/components/Icones";
 import { passerCommande, type ResultatCommande } from "@/lib/commande/actions";
 import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
-import { formaterPrix } from "@/lib/format";
 import { QUANTITE_MAX } from "@/lib/commande/validation";
 import { lireUtm, suivre } from "@/lib/client/meta";
 import type { NumeroContact, TextesPages } from "@/lib/donnees/types";
-import { formaterTelephone, telephoneInternational } from "@/lib/format";
+import { formaterPrix, formaterTelephone, telephoneInternational } from "@/lib/format";
 import { Champ, Spinner, Zone } from "@/components/formulaire/Champs";
-import { IcEnvoi as IcEnvoiMessage, IcLocalisation, IcPersonne, IcTelephone } from "@/components/Pictos";
+import { IcCoche, IcEnvoi as IcEnvoiMessage, IcFleche, IcLocalisation, IcMessage, IcMoins, IcPanier, IcPersonne, IcPlus, IcSupprimer, IcTelephone } from "@/components/Pictos";
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
 
@@ -71,7 +69,8 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
 
   if (confirmation) {
     return (
-      <section className="flex flex-col items-start gap-4 py-8" aria-live="polite">
+      <section className="neo-leger flex flex-col items-start gap-4 rounded-[22px] p-6" aria-live="polite">
+        <span className="flex size-12 items-center justify-center rounded-full bg-vert-doux text-vert"><IcCoche className="size-6" /></span>
         <h2 className="text-xl font-semibold">Commande reçue</h2>
         <p>
           Référence <strong>{confirmation.reference}</strong> — total {formaterPrix(confirmation.totalFcfa)}.
@@ -79,7 +78,8 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
         {confirmation.lienWhatsApp ? (
           <>
             <p className="text-encre-douce">Terminez votre commande et le paiement dans WhatsApp.</p>
-            <a href={confirmation.lienWhatsApp} className="flex items-center rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre">
+            <a href={confirmation.lienWhatsApp} className="anime flex items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
+              <IcMessage className="size-5" />
               Ouvrir WhatsApp
             </a>
           </>
@@ -93,31 +93,33 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
 
   if (lignes.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 py-8">
-        <p className="text-encre-douce">{textes.panierVide}</p>
-        <Link href="/catalogue" className="flex items-center rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre">
-          Voir le catalogue
+      <div className="neo-leger flex flex-col items-start gap-4 rounded-[22px] p-6">
+        <span className="neo-creux flex size-14 items-center justify-center rounded-full text-cuivre"><IcPanier className="size-6" /></span>
+        <p className="font-medium">{textes.panierVide}</p>
+        <Link href="/catalogue" className="anime group flex items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
+          Voir le catalogue <IcFleche className="anime size-5 group-hover:translate-x-0.5" />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <ul className="flex flex-col divide-y divide-bordure">
+    <div className="flex flex-col gap-6 md:grid md:grid-cols-[1fr_380px] md:items-start md:gap-8">
+      <ul className="flex flex-col gap-3" aria-label="Articles du panier">
         {lignes.map((l) => (
           <LigneArticle key={l.variantId} ligne={l} />
         ))}
       </ul>
 
-      <dl className="flex flex-col gap-2 rounded-seddya bg-surface p-4">
-        <div className="flex justify-between">
-          <dt className="text-encre-douce">Sous-total</dt>
-          <dd>{formaterPrix(total)}</dd>
+      <div className="flex flex-col gap-5 md:sticky md:top-24">
+      <dl className="neo-leger flex flex-col gap-2 rounded-[22px] p-5">
+        <div className="flex justify-between text-sm text-encre-douce">
+          <dt>Articles</dt>
+          <dd>{lignes.reduce((s, l) => s + l.quantite, 0)}</dd>
         </div>
-        <div className="flex justify-between text-lg font-semibold">
+        <div className="flex items-baseline justify-between text-lg font-semibold">
           <dt>Total</dt>
-          <dd className="text-cuivre">{formaterPrix(total)}</dd>
+          <dd className="text-2xl text-cuivre">{formaterPrix(total)}</dd>
         </div>
         <p className="text-sm text-encre-douce">{textes.livraison}</p>
       </dl>
@@ -129,8 +131,9 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
           type="button"
           onClick={commanderWhatsApp}
           disabled={enCours}
-          className="min-h-14 rounded-full bg-cuivre px-6 text-lg font-semibold text-sur-cuivre hover:bg-cuivre-fonce disabled:opacity-60"
+          className="anime flex min-h-14 items-center justify-center gap-2 rounded-full bg-cuivre px-6 text-lg font-semibold text-sur-cuivre hover:bg-cuivre-fonce active:scale-[0.98] disabled:opacity-60"
         >
+          {enCours && !formulaire ? <Spinner /> : <IcMessage className="size-5" />}
           {enCours && !formulaire ? "Envoi…" : "Commander sur WhatsApp"}
         </button>
         <div className="flex flex-wrap gap-3">
@@ -140,9 +143,9 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
               href={`tel:+${telephoneInternational(t.numero)}`}
               onClick={() => suivre("Contact", evenement())}
               aria-label={`Appeler ${t.libelle || ""} ${formaterTelephone(t.numero)}`}
-              className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-bordure bg-surface px-4 font-medium"
+              className="neo-leger anime flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 font-medium hover:text-cuivre"
             >
-              <IconeTelephone className="size-5" />
+              <IcTelephone className="size-5" />
               {telephones.length > 1 ? t.libelle || formaterTelephone(t.numero) : "Appeler"}
             </a>
           ))}
@@ -150,15 +153,16 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
             type="button"
             onClick={() => setFormulaire((v) => !v)}
             aria-expanded={formulaire}
-            className="flex-1 rounded-full border border-bordure bg-surface px-4 font-medium"
+            className="neo-leger anime flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 font-medium hover:text-cuivre"
           >
+            <IcPersonne className="size-5" />
             Sans WhatsApp
           </button>
         </div>
       </div>
 
       {formulaire && (
-        <form onSubmit={envoyerFormulaire} className="relative flex flex-col gap-4 rounded-seddya border border-bordure bg-surface p-4">
+        <form onSubmit={envoyerFormulaire} className="relative flex flex-col gap-4 rounded-[22px] border border-bordure bg-surface p-5">
           <h2 className="text-lg font-semibold">Vos coordonnées</h2>
           <Champ
             libelle="Nom complet"
@@ -214,27 +218,41 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
           </button>
         </form>
       )}
+      </div>
     </div>
   );
 }
 
 function LigneArticle({ ligne }: { ligne: LignePanier }) {
+  const dernier = ligne.quantite <= 1;
   return (
-    <li className="flex gap-3 py-4">
-      <Link href={`/produit/${ligne.produitSlug}`} className="relative size-20 shrink-0 overflow-hidden rounded-seddya bg-fond-doux">
-        {ligne.image && <Photo src={ligne.image} alt="" fill sizes="80px" className="object-cover" />}
+    <li className="neo-leger flex gap-3 rounded-[22px] p-2.5">
+      <Link href={`/produit/${ligne.produitSlug}`} className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-fond-doux">
+        {ligne.image && <Photo src={ligne.image} alt="" fill sizes="96px" className="object-cover" />}
+        <span className="sr-only">Voir {ligne.nom}</span>
       </Link>
-      <div className="flex flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 pr-1">
         <p className="font-medium leading-snug">{ligne.nom}</p>
         {ligne.libelle && <p className="text-sm text-encre-douce">{ligne.libelle}</p>}
-        <div className="mt-auto flex items-center justify-between">
-          <div className="flex items-center rounded-full border border-bordure bg-surface">
-            <button type="button" onClick={() => changerQuantite(ligne.variantId, ligne.quantite - 1)} aria-label={`Retirer un ${ligne.nom}`} className="text-lg">
-              −
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="neo-creux flex items-center rounded-full p-0.5">
+            <button
+              type="button"
+              onClick={() => changerQuantite(ligne.variantId, ligne.quantite - 1)}
+              aria-label={dernier ? `Retirer ${ligne.nom} du panier` : `Enlever un ${ligne.nom}`}
+              className="anime flex items-center justify-center rounded-full hover:bg-surface hover:text-cuivre"
+            >
+              {dernier ? <IcSupprimer className="size-[18px]" /> : <IcMoins className="size-[18px]" />}
             </button>
-            <span className="min-w-6 text-center font-medium" aria-live="polite">{ligne.quantite}</span>
-            <button type="button" onClick={() => changerQuantite(ligne.variantId, ligne.quantite + 1)} aria-label={`Ajouter un ${ligne.nom}`} disabled={ligne.quantite >= QUANTITE_MAX} className="text-lg disabled:opacity-40">
-              +
+            <span className="min-w-7 text-center font-semibold" aria-live="polite">{ligne.quantite}</span>
+            <button
+              type="button"
+              onClick={() => changerQuantite(ligne.variantId, ligne.quantite + 1)}
+              aria-label={`Ajouter un ${ligne.nom}`}
+              disabled={ligne.quantite >= QUANTITE_MAX}
+              className="anime flex items-center justify-center rounded-full hover:bg-surface hover:text-cuivre disabled:opacity-40"
+            >
+              <IcPlus className="size-[18px]" />
             </button>
           </div>
           <p className="font-semibold">{formaterPrix(ligne.prixFcfa * ligne.quantite)}</p>

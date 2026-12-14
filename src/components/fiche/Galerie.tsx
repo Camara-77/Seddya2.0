@@ -25,7 +25,7 @@ export function Galerie({ images, nom }: { images: PhotoProduit[]; nom: string }
       <div
         ref={piste}
         onScroll={surDefilement}
-        className="defilement-x flex aspect-square w-full md:rounded-seddya"
+        className="defilement-x flex aspect-square w-full"
         aria-roledescription="carrousel"
         aria-label={`Photos de ${nom}`}
         tabIndex={0}

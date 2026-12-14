@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { ipVisiteur } from "@/lib/ip";
 import { autoriser } from "@/lib/commande/limite";
 import { telephoneSenegalValide } from "@/lib/commande/validation";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
@@ -31,8 +31,7 @@ export async function envoyerMessageSupport(d: DemandeSupport): Promise<Resultat
   // Robot : réponse normale, rien n'est enregistré.
   if (propre(d.piege, 200)) return { ok: true };
 
-  const entetes = await headers();
-  const ip = entetes.get("x-forwarded-for")?.split(",")[0]?.trim() || entetes.get("x-real-ip") || "inconnue";
+  const ip = await ipVisiteur();
   if (!autoriser(`support:${ip}`, Date.now(), 3)) {
     return { ok: false, erreur: "Trop de messages : réessayez dans quelques minutes." };
   }
