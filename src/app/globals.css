@@ -200,9 +200,10 @@ html {
     border-color: var(--seddya-encre-douce);
   }
   &:focus-within {
+    /* Anneau unique : l'outline colle à la bordure (pas d'espace), ce qui donne un seul trait cuivre épais. */
     border-color: var(--seddya-cuivre);
-    outline: 2px solid var(--seddya-cuivre);
-    outline-offset: 2px;
+    outline: 1.5px solid var(--seddya-cuivre);
+    outline-offset: 0;
   }
   /* Un seul anneau de focus : celui de la pilule (pas de bordure ni d'outline sur le champ intérieur). */
   & input,
