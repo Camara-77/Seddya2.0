@@ -8,7 +8,7 @@ export default async function Panier() {
     <>
       <EnTete logo={contenu.logo} titre="Panier" />
       <main className="mx-auto w-full max-w-2xl px-4 pt-4">
-        <ContenuPanier numeroTelephone={contenu.whatsapp.numero} />
+        <ContenuPanier numeroTelephone={contenu.whatsapp.numero} textes={contenu.textes} />
       </main>
     </>
   );

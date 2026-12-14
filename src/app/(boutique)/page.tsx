@@ -33,7 +33,7 @@ export default async function Accueil() {
         {categories.length > 0 && <PucesCategories categories={categories} />}
         <section aria-labelledby="populaires" className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between">
-            <h2 id="populaires" className="text-xl font-semibold">Populaires</h2>
+            <h2 id="populaires" className="text-xl font-semibold">{contenu.textes.populaires}</h2>
             <Link href="/catalogue" className="flex items-center text-sm font-medium text-cuivre">Tout voir</Link>
           </div>
           {populaires.length > 0 ? (
@@ -42,7 +42,10 @@ export default async function Accueil() {
             <p className="text-encre-douce">Les produits arrivent bientôt.</p>
           )}
         </section>
-        {contenu.footer.texte && <footer className="pt-4 text-sm text-encre-douce">{contenu.footer.texte}</footer>}
+        <footer className="flex flex-wrap items-center gap-x-4 pt-4 text-sm text-encre-douce">
+          {contenu.footer.texte && <p>{contenu.footer.texte}</p>}
+          <Link href="/mentions-legales" className="flex items-center underline">Mentions légales</Link>
+        </footer>
       </div>
     </main>
   );

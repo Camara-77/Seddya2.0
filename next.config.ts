@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+    // Envoi des photos (5 Mo max chacune) depuis le back-office.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },

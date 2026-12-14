@@ -12,6 +12,7 @@ export type Photo = {
 export type Variante = {
   id: string;
   couleur: string | null;
+  teinte: string | null;
   contenance: string | null;
   prixFcfa: number;
   stock: number;
@@ -33,6 +34,15 @@ export type ContenuSite = {
   banniere: { titre: string; texte: string; imageUrl: string | null };
   whatsapp: { numero: string };
   footer: { texte: string };
+  mentionsLegales: { texte: string };
+  textes: TextesPages;
+};
+
+export type TextesPages = {
+  populaires: string;
+  panierVide: string;
+  livraison: string;
+  confirmation: string;
 };
 
 export type ArticleCommande = { variantId: string; quantite: number };

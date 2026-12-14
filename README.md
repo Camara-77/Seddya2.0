@@ -6,7 +6,7 @@ Boutique Seddya (Dakar) et son back-office : une seule application Next.js (App 
 
 1. `npm install`
 2. Copier `.env.example` en `.env.local` et renseigner l'URL et la clé anon du projet Supabase.
-3. Appliquer `supabase/migrations/0001_init.sql` (éditeur SQL de Supabase ou `supabase db push`).
+3. Appliquer dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_variante_teinte.sql` (éditeur SQL de Supabase ou `supabase db push`).
 4. Créer un utilisateur dans Supabase Auth, puis l'ajouter comme admin :
    `insert into public.admins (user_id) values ('<uuid de l''utilisateur>');`
 5. `npm run dev`
@@ -14,7 +14,8 @@ Boutique Seddya (Dakar) et son back-office : une seule application Next.js (App 
 ## Routes
 
 - `/`, `/catalogue`, `/produit/[slug]`, `/favoris`, `/panier` : boutique
-- `/admin` : back-office (connexion sur `/admin/connexion`, accès vérifié dans la table `admins`)
+- `/mentions-legales`
+- `/admin` : back-office (connexion sur `/admin/connexion`, accès vérifié par `is_admin()`) — Ventes, Commandes, Produits (photos, variantes, visibilité, catégories), Stock, Contenu du site
 
 ## Données
 

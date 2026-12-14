@@ -1,4 +1,11 @@
-import type { Categorie, ContenuSite, Produit } from "./types";
+import type { Categorie, ContenuSite, Produit, TextesPages } from "./types";
+
+export const textesParDefaut: TextesPages = {
+  populaires: "Populaires",
+  panierVide: "Votre panier est vide.",
+  livraison: "La livraison est convenue avec vous au moment de la confirmation.",
+  confirmation: "Nous vous appelons très vite pour confirmer la livraison et le paiement.",
+};
 
 // Jeu de démonstration utilisé tant que Supabase n'est pas configuré (.env.local absent).
 
@@ -22,8 +29,8 @@ export const produitsDemo: Produit[] = [
     misEnAvant: true,
     images: photos("azim", "Thermos Azim 2 L"),
     variantes: [
-      { id: "v-azim-cuivre", couleur: "Cuivre", contenance: "2 L", prixFcfa: 12000, stock: 8 },
-      { id: "v-azim-noir", couleur: "Noir", contenance: "2 L", prixFcfa: 12000, stock: 5 },
+      { id: "v-azim-cuivre", couleur: "Cuivre", teinte: null, contenance: "2 L", prixFcfa: 12000, stock: 8 },
+      { id: "v-azim-noir", couleur: "Noir", teinte: null, contenance: "2 L", prixFcfa: 12000, stock: 5 },
     ],
   },
   {
@@ -35,8 +42,8 @@ export const produitsDemo: Produit[] = [
     misEnAvant: true,
     images: photos("inox", "Thermos Inox"),
     variantes: [
-      { id: "v-inox-1l", couleur: "Argent", contenance: "1 L", prixFcfa: 8500, stock: 10 },
-      { id: "v-inox-1-5l", couleur: "Argent", contenance: "1,5 L", prixFcfa: 10500, stock: 4 },
+      { id: "v-inox-1l", couleur: "Argent", teinte: null, contenance: "1 L", prixFcfa: 8500, stock: 10 },
+      { id: "v-inox-1-5l", couleur: "Argent", teinte: null, contenance: "1,5 L", prixFcfa: 10500, stock: 4 },
     ],
   },
   {
@@ -48,8 +55,8 @@ export const produitsDemo: Produit[] = [
     misEnAvant: true,
     images: photos("tasse", "Tasse isotherme"),
     variantes: [
-      { id: "v-tasse-blanc", couleur: "Blanc", contenance: "350 ml", prixFcfa: 6000, stock: 12 },
-      { id: "v-tasse-encre", couleur: "Noir", contenance: "350 ml", prixFcfa: 6000, stock: 7 },
+      { id: "v-tasse-blanc", couleur: "Blanc", teinte: null, contenance: "350 ml", prixFcfa: 6000, stock: 12 },
+      { id: "v-tasse-encre", couleur: "Noir", teinte: null, contenance: "350 ml", prixFcfa: 6000, stock: 7 },
     ],
   },
   {
@@ -61,7 +68,7 @@ export const produitsDemo: Produit[] = [
     misEnAvant: true,
     images: photos("cuivre", "Bouteille cuivre"),
     variantes: [
-      { id: "v-cuivre-750", couleur: "Cuivre", contenance: "750 ml", prixFcfa: 10000, stock: 6 },
+      { id: "v-cuivre-750", couleur: "Cuivre", teinte: null, contenance: "750 ml", prixFcfa: 10000, stock: 6 },
     ],
   },
   {
@@ -73,8 +80,8 @@ export const produitsDemo: Produit[] = [
     misEnAvant: false,
     images: photos("gourde", "Gourde sport"),
     variantes: [
-      { id: "v-gourde-bleu", couleur: "Bleu", contenance: "600 ml", prixFcfa: 7500, stock: 9 },
-      { id: "v-gourde-vert", couleur: "Vert", contenance: "600 ml", prixFcfa: 7500, stock: 3 },
+      { id: "v-gourde-bleu", couleur: "Bleu", teinte: null, contenance: "600 ml", prixFcfa: 7500, stock: 9 },
+      { id: "v-gourde-vert", couleur: "Vert", teinte: null, contenance: "600 ml", prixFcfa: 7500, stock: 3 },
     ],
   },
 ];
@@ -89,4 +96,6 @@ export const contenuDemo: ContenuSite = {
   // Vide en démo : le lien wa.me laisse alors choisir le contact.
   whatsapp: { numero: "" },
   footer: { texte: "Seddya — Dakar" },
+  mentionsLegales: { texte: "Seddya, boutique en ligne à Dakar (Sénégal)." },
+  textes: textesParDefaut,
 };

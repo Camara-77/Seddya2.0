@@ -8,10 +8,11 @@ import { passerCommande, type ResultatCommande } from "@/lib/commande/actions";
 import { chiffres } from "@/lib/commande/whatsapp";
 import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
 import { formaterPrix } from "@/lib/format";
+import type { TextesPages } from "@/lib/donnees/types";
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
 
-export function Panier({ numeroTelephone }: { numeroTelephone: string }) {
+export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; textes: TextesPages }) {
   const lignes = usePanier();
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function Panier({ numeroTelephone }: { numeroTelephone: string }) {
             </a>
           </>
         ) : (
-          <p className="text-encre-douce">Nous vous appelons très vite pour confirmer la livraison et le paiement.</p>
+          <p className="text-encre-douce">{textes.confirmation}</p>
         )}
         <Link href="/catalogue" className="flex items-center font-medium text-cuivre">Continuer mes achats</Link>
       </section>
@@ -76,7 +77,7 @@ export function Panier({ numeroTelephone }: { numeroTelephone: string }) {
   if (lignes.length === 0) {
     return (
       <div className="flex flex-col items-start gap-4 py-8">
-        <p className="text-encre-douce">Votre panier est vide.</p>
+        <p className="text-encre-douce">{textes.panierVide}</p>
         <Link href="/catalogue" className="flex items-center rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre">
           Voir le catalogue
         </Link>
@@ -101,7 +102,7 @@ export function Panier({ numeroTelephone }: { numeroTelephone: string }) {
           <dt>Total</dt>
           <dd className="text-cuivre">{formaterPrix(total)}</dd>
         </div>
-        <p className="text-sm text-encre-douce">La livraison est convenue avec vous au moment de la confirmation.</p>
+        <p className="text-sm text-encre-douce">{textes.livraison}</p>
       </dl>
 
       {erreur && <p role="alert" className="font-medium text-cuivre">{erreur}</p>}

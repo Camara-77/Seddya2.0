@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
-import { categoriesDemo, contenuDemo, produitsDemo } from "./demo";
+import { categoriesDemo, contenuDemo, produitsDemo, textesParDefaut } from "./demo";
 import type { Categorie, ContenuSite, Produit } from "./types";
 
 // Lecture des données de la boutique : Supabase si configuré, sinon jeu de démonstration.
@@ -14,11 +14,11 @@ type LigneProduit = {
   mis_en_avant: boolean;
   categories: { slug: string } | null;
   product_images: { url: string; alt: string; ordre: number }[];
-  variants: { id: string; couleur: string | null; contenance: string | null; prix_fcfa: number; stock: number }[];
+  variants: { id: string; couleur: string | null; teinte: string | null; contenance: string | null; prix_fcfa: number; stock: number }[];
 };
 
 const SELECT_PRODUIT =
-  "id, nom, slug, description, mis_en_avant, categories(slug), product_images(url, alt, ordre), variants(id, couleur, contenance, prix_fcfa, stock)";
+  "id, nom, slug, description, mis_en_avant, categories(slug), product_images(url, alt, ordre), variants(id, couleur, teinte, contenance, prix_fcfa, stock)";
 
 function versProduit(l: LigneProduit): Produit {
   return {
@@ -36,6 +36,7 @@ function versProduit(l: LigneProduit): Produit {
       .map((v) => ({
         id: v.id,
         couleur: v.couleur,
+        teinte: v.teinte,
         contenance: v.contenance,
         prixFcfa: v.prix_fcfa,
         stock: v.stock,
@@ -105,6 +106,8 @@ export async function lireContenu(): Promise<ContenuSite> {
   const banniere = parCle.get("banniere") ?? {};
   const whatsapp = parCle.get("whatsapp") ?? {};
   const footer = parCle.get("footer") ?? {};
+  const mentions = parCle.get("mentions_legales") ?? {};
+  const textes = parCle.get("textes") ?? {};
   return {
     logo: { url: texteOuNull(logo.url), alt: texte(logo.alt, "Seddya") },
     banniere: {
@@ -114,5 +117,12 @@ export async function lireContenu(): Promise<ContenuSite> {
     },
     whatsapp: { numero: texte(whatsapp.numero) },
     footer: { texte: texte(footer.texte) },
+    mentionsLegales: { texte: texte(mentions.texte) },
+    textes: {
+      populaires: texte(textes.populaires) || textesParDefaut.populaires,
+      panierVide: texte(textes.panier_vide) || textesParDefaut.panierVide,
+      livraison: texte(textes.livraison) || textesParDefaut.livraison,
+      confirmation: texte(textes.confirmation) || textesParDefaut.confirmation,
+    },
   };
 }

@@ -1,6 +1,9 @@
+import { NonConfigure } from "@/components/admin/NonConfigure";
+import { supabaseConfigure } from "@/lib/supabase/public";
 import { FormulaireConnexion } from "./FormulaireConnexion";
 
 export default function Connexion() {
+  if (!supabaseConfigure()) return <NonConfigure />;
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-16">
       <h1 className="text-2xl font-semibold">Connexion au back-office</h1>

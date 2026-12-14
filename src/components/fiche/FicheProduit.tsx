@@ -19,6 +19,10 @@ export function FicheProduit({ produit }: { produit: Produit }) {
   const [ajoute, setAjoute] = useState(false);
 
   const couleurs = useMemo(() => uniques(produit.variantes.map((v) => v.couleur)), [produit.variantes]);
+  const teintes = useMemo(
+    () => new Map(produit.variantes.filter((v) => v.couleur && v.teinte).map((v) => [v.couleur as string, v.teinte as string])),
+    [produit.variantes],
+  );
   const contenances = useMemo(() => uniques(produit.variantes.map((v) => v.contenance)), [produit.variantes]);
 
   function choisir(champ: "couleur" | "contenance", valeur: string) {
@@ -70,7 +74,7 @@ export function FicheProduit({ produit }: { produit: Produit }) {
             <div className="flex flex-wrap gap-1">
               {couleurs.map((c) => {
                 const choisie = variante?.couleur === c;
-                const hex = teinte(c);
+                const hex = teintes.get(c) ?? teinte(c);
                 return (
                   <button
                     key={c}
