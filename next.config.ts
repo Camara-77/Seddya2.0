@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Pas de pastille « N » de développement à l'écran.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
