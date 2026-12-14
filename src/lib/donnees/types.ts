@@ -1,0 +1,38 @@
+export type Categorie = {
+  id: string;
+  nom: string;
+  slug: string;
+};
+
+export type Photo = {
+  url: string;
+  alt: string;
+};
+
+export type Variante = {
+  id: string;
+  couleur: string | null;
+  contenance: string | null;
+  prixFcfa: number;
+  stock: number;
+};
+
+export type Produit = {
+  id: string;
+  nom: string;
+  slug: string;
+  description: string;
+  categorieSlug: string | null;
+  misEnAvant: boolean;
+  images: Photo[];
+  variantes: Variante[];
+};
+
+export type ContenuSite = {
+  logo: { url: string | null; alt: string };
+  banniere: { titre: string; texte: string; imageUrl: string | null };
+  whatsapp: { numero: string };
+  footer: { texte: string };
+};
+
+export type ArticleCommande = { variantId: string; quantite: number };

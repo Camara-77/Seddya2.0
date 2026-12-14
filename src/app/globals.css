@@ -6,14 +6,29 @@
   --seddya-cuivre-fonce: #8a2e07;
   --seddya-encre: #141516;
   --seddya-encre-douce: #4a4c4f;
-  --seddya-fond: #ffffff;
-  --seddya-fond-doux: #f6f4f2;
-  --seddya-bordure: #e4e0dc;
+  --seddya-fond: #f8f3ec; /* crème */
+  --seddya-fond-doux: #efe6dc;
+  --seddya-surface: #ffffff;
+  --seddya-bordure: #e4d9cc;
   --seddya-sur-cuivre: #ffffff;
 
   --seddya-rayon: 12px;
   --seddya-tactile: 44px; /* zone tactile minimale */
   --seddya-texte-min: 13px; /* aucune taille de texte en dessous */
+
+  /* Verre dépoli : fond translucide + flou, reflet inset (pas d'ombre portée). */
+  --seddya-verre-fond: rgba(255, 252, 248, 0.62);
+  --seddya-verre-fond-sombre: rgba(20, 21, 22, 0.38);
+  --seddya-verre-flou: blur(14px) saturate(1.4);
+  --seddya-verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --seddya-verre-bord: rgba(255, 255, 255, 0.45);
+}
+
+/* Mode allégé (téléphone lent, économie de données) : pas de flou. */
+html.lite {
+  --seddya-verre-flou: none;
+  --seddya-verre-fond: rgba(255, 252, 248, 0.96);
+  --seddya-verre-fond-sombre: rgba(20, 21, 22, 0.78);
 }
 
 @theme inline {
@@ -23,6 +38,7 @@
   --color-encre-douce: var(--seddya-encre-douce);
   --color-fond: var(--seddya-fond);
   --color-fond-doux: var(--seddya-fond-doux);
+  --color-surface: var(--seddya-surface);
   --color-bordure: var(--seddya-bordure);
   --color-sur-cuivre: var(--seddya-sur-cuivre);
 
@@ -54,6 +70,33 @@
 
 html {
   font-size: 100%;
+}
+
+@utility verre {
+  background: var(--seddya-verre-fond);
+  -webkit-backdrop-filter: var(--seddya-verre-flou);
+  backdrop-filter: var(--seddya-verre-flou);
+  box-shadow: var(--seddya-verre-reflet);
+  border: 1px solid var(--seddya-verre-bord);
+}
+
+@utility verre-sombre {
+  background: var(--seddya-verre-fond-sombre);
+  -webkit-backdrop-filter: var(--seddya-verre-flou);
+  backdrop-filter: var(--seddya-verre-flou);
+  box-shadow: var(--seddya-verre-reflet);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--seddya-sur-cuivre);
+}
+
+/* Galerie : défilement horizontal avec aimantation, sans barre visible. */
+@utility defilement-x {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 body {
