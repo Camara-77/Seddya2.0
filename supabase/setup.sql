@@ -1,0 +1,317 @@
+-- Seddya 2.0 — installation complète de la base (0001_init + 0002_variante_teinte).
+-- À coller en une fois dans Supabase > SQL Editor, puis « Run ». À lancer une seule fois sur une base vide.
+
+-- Seddya 2.0 — schéma initial
+-- Lecture publique : produits visibles (et leurs images/variantes), catégories, contenu du site.
+-- Écriture publique : commandes uniquement (statut « reçue »).
+-- Tout le reste : réservé aux administrateurs (table admins liée à auth.users).
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------------
+-- Administrateurs
+-- ---------------------------------------------------------------------------
+create table public.admins (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- security definer : évite la récursion RLS quand les politiques interrogent admins.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.admins a where a.user_id = auth.uid());
+$$;
+
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- Mise à jour automatique de updated_at
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Catalogue
+-- ---------------------------------------------------------------------------
+create table public.categories (
+  id         uuid primary key default gen_random_uuid(),
+  nom        text not null,
+  slug       text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  ordre      integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.products (
+  id           uuid primary key default gen_random_uuid(),
+  nom          text not null,
+  slug         text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  description  text not null default '',
+  category_id  uuid references public.categories (id) on delete set null,
+  visible      boolean not null default false,
+  mis_en_avant boolean not null default false,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index products_category_idx on public.products (category_id);
+create index products_visible_idx on public.products (visible) where visible;
+
+-- 3 à 4 images par produit : au plus 4 (ordre 1..4, unique par produit).
+-- Le minimum de 3 est contrôlé par le back-office avant de rendre un produit visible.
+create table public.product_images (
+  id         uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id) on delete cascade,
+  url        text not null,
+  alt        text not null default '',
+  ordre      smallint not null check (ordre between 1 and 4),
+  created_at timestamptz not null default now(),
+  unique (product_id, ordre)
+);
+
+create table public.variants (
+  id         uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id) on delete cascade,
+  couleur    text,
+  contenance text,
+  prix_fcfa  integer not null check (prix_fcfa >= 0),
+  stock      integer not null default 0 check (stock >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index variants_product_idx on public.variants (product_id);
+
+-- ---------------------------------------------------------------------------
+-- Commandes
+-- ---------------------------------------------------------------------------
+create type public.statut_commande as enum ('recue', 'validee', 'livree', 'annulee');
+create type public.source_commande as enum ('whatsapp', 'appel', 'formulaire');
+
+create table public.orders (
+  id         uuid primary key default gen_random_uuid(),
+  statut     public.statut_commande not null default 'recue',
+  nom        text not null check (length(trim(nom)) > 0),
+  telephone  text not null check (length(trim(telephone)) > 0),
+  adresse    text not null default '',
+  source     public.source_commande not null default 'formulaire',
+  total_fcfa integer not null default 0 check (total_fcfa >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index orders_statut_idx on public.orders (statut, created_at desc);
+
+-- Les lignes copient nom, variante et prix au moment de la commande.
+create table public.order_items (
+  id                 uuid primary key default gen_random_uuid(),
+  order_id           uuid not null references public.orders (id) on delete cascade,
+  variant_id         uuid references public.variants (id) on delete set null,
+  produit_nom        text not null,
+  variante_libelle   text not null default '',
+  prix_unitaire_fcfa integer not null check (prix_unitaire_fcfa >= 0),
+  quantite           integer not null check (quantite > 0),
+  created_at         timestamptz not null default now()
+);
+create index order_items_order_idx on public.order_items (order_id);
+
+-- ---------------------------------------------------------------------------
+-- Contenu du site (clé / valeur)
+-- ---------------------------------------------------------------------------
+create table public.site_content (
+  cle        text primary key,
+  valeur     jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_content (cle, valeur) values
+  ('logo',             '{"url": null, "chemin": null, "alt": "Seddya"}'), -- fichier du bucket public « site »
+  ('banniere',         '{"titre": "", "texte": "", "image_url": null, "lien": null}'),
+  ('textes',           '{}'),
+  ('footer',           '{"texte": "", "liens": []}'),
+  ('mentions_legales', '{"texte": ""}'),
+  ('whatsapp',         '{"numero": ""}');
+
+-- Triggers updated_at
+create trigger categories_updated_at   before update on public.categories   for each row execute function public.set_updated_at();
+create trigger products_updated_at     before update on public.products     for each row execute function public.set_updated_at();
+create trigger variants_updated_at     before update on public.variants     for each row execute function public.set_updated_at();
+create trigger orders_updated_at       before update on public.orders       for each row execute function public.set_updated_at();
+create trigger site_content_updated_at before update on public.site_content for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- RLS
+-- ---------------------------------------------------------------------------
+alter table public.admins         enable row level security;
+alter table public.categories     enable row level security;
+alter table public.products       enable row level security;
+alter table public.product_images enable row level security;
+alter table public.variants       enable row level security;
+alter table public.orders         enable row level security;
+alter table public.order_items    enable row level security;
+alter table public.site_content   enable row level security;
+
+-- admins : un admin voit la liste ; l'ajout se fait depuis le tableau de bord Supabase (service role).
+create policy admins_select on public.admins
+  for select to authenticated using (public.is_admin());
+
+-- categories
+create policy categories_public_read on public.categories
+  for select to anon, authenticated using (true);
+create policy categories_admin_all on public.categories
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- products : public = visibles seulement
+create policy products_public_read on public.products
+  for select to anon, authenticated using (visible or public.is_admin());
+create policy products_admin_all on public.products
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- product_images : public si le produit est visible
+create policy product_images_public_read on public.product_images
+  for select to anon, authenticated using (
+    public.is_admin()
+    or exists (select 1 from public.products p where p.id = product_id and p.visible)
+  );
+create policy product_images_admin_all on public.product_images
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- variants : public si le produit est visible
+create policy variants_public_read on public.variants
+  for select to anon, authenticated using (
+    public.is_admin()
+    or exists (select 1 from public.products p where p.id = product_id and p.visible)
+  );
+create policy variants_admin_all on public.variants
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- orders : insertion publique (toujours au statut « reçue »), le reste aux admins
+create policy orders_public_insert on public.orders
+  for insert to anon, authenticated with check (statut = 'recue');
+create policy orders_admin_all on public.orders
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- order_items : réservé aux admins ; le public passe par public.creer_commande()
+create policy order_items_admin_all on public.order_items
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- site_content : lecture publique, écriture admin
+create policy site_content_public_read on public.site_content
+  for select to anon, authenticated using (true);
+create policy site_content_admin_all on public.site_content
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------------------------------------------------------------------------
+-- Passage de commande public : prix et total recalculés côté base
+-- (le client ne peut pas imposer un prix). articles = [{"variant_id": "...", "quantite": 2}, ...]
+-- ---------------------------------------------------------------------------
+create or replace function public.creer_commande(
+  p_nom       text,
+  p_telephone text,
+  p_adresse   text,
+  p_source    public.source_commande,
+  p_articles  jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_order_id uuid;
+  v_total    integer := 0;
+  v_article  jsonb;
+  v_quantite integer;
+  v_variant  record;
+begin
+  if p_articles is null or jsonb_typeof(p_articles) <> 'array' or jsonb_array_length(p_articles) = 0 then
+    raise exception 'Commande vide';
+  end if;
+
+  insert into public.orders (statut, nom, telephone, adresse, source)
+  values ('recue', p_nom, p_telephone, coalesce(p_adresse, ''), p_source)
+  returning id into v_order_id;
+
+  for v_article in select * from jsonb_array_elements(p_articles) loop
+    v_quantite := (v_article ->> 'quantite')::integer;
+    if v_quantite is null or v_quantite <= 0 then
+      raise exception 'Quantité invalide';
+    end if;
+
+    select v.id, v.prix_fcfa, v.couleur, v.contenance, p.nom as produit_nom
+      into v_variant
+      from public.variants v
+      join public.products p on p.id = v.product_id
+     where v.id = (v_article ->> 'variant_id')::uuid
+       and p.visible;
+
+    if not found then
+      raise exception 'Article indisponible';
+    end if;
+
+    insert into public.order_items (order_id, variant_id, produit_nom, variante_libelle, prix_unitaire_fcfa, quantite)
+    values (
+      v_order_id,
+      v_variant.id,
+      v_variant.produit_nom,
+      concat_ws(' · ', v_variant.couleur, v_variant.contenance),
+      v_variant.prix_fcfa,
+      v_quantite
+    );
+
+    v_total := v_total + v_variant.prix_fcfa * v_quantite;
+  end loop;
+
+  update public.orders set total_fcfa = v_total where id = v_order_id;
+  return v_order_id;
+end;
+$$;
+
+revoke all on function public.creer_commande(text, text, text, public.source_commande, jsonb) from public;
+grant execute on function public.creer_commande(text, text, text, public.source_commande, jsonb) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Stockage : bucket public « site » (logo, bannière, images produits)
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('site', 'site', true)
+on conflict (id) do nothing;
+
+create policy site_bucket_public_read on storage.objects
+  for select to anon, authenticated using (bucket_id = 'site');
+create policy site_bucket_admin_insert on storage.objects
+  for insert to authenticated with check (bucket_id = 'site' and public.is_admin());
+create policy site_bucket_admin_update on storage.objects
+  for update to authenticated using (bucket_id = 'site' and public.is_admin())
+  with check (bucket_id = 'site' and public.is_admin());
+create policy site_bucket_admin_delete on storage.objects
+  for delete to authenticated using (bucket_id = 'site' and public.is_admin());
+
+-- =========================================================================
+
+-- Teinte de la pastille de couleur, saisie dans le back-office (#rrggbb).
+alter table public.variants
+  add column teinte text check (teinte is null or teinte ~ '^#[0-9a-fA-F]{6}$');
+
+-- Textes des pages : valeurs par défaut (modifiables dans le back-office).
+update public.site_content
+   set valeur = '{"populaires": "Populaires", "panier_vide": "Votre panier est vide.", "livraison": "La livraison est convenue avec vous au moment de la confirmation.", "confirmation": "Nous vous appelons très vite pour confirmer la livraison et le paiement."}'::jsonb
+ where cle = 'textes' and valeur = '{}'::jsonb;
+
+-- Ordre des photos : contrainte vérifiée en fin d'instruction, pour pouvoir échanger deux photos.
+alter table public.product_images drop constraint product_images_product_id_ordre_key;
+alter table public.product_images
+  add constraint product_images_product_id_ordre_key unique (product_id, ordre) deferrable initially immediate;
+
+-- =========================================================================
+-- Numéro WhatsApp des commandes (modifiable ensuite dans /admin > Contenu)
+update public.site_content set valeur = '{"numero": "221773852651"}'::jsonb where cle = 'whatsapp';

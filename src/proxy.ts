@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { lireEnvSupabase } from "@/lib/supabase/env";
 
 const LOGIN_PATH = "/admin/connexion";
 
@@ -7,18 +8,17 @@ const LOGIN_PATH = "/admin/connexion";
 // si personne n'est connecté. Le droit admin est vérifié côté serveur
 // (table admins) dans app/admin/(protege)/layout.tsx et par la RLS.
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const env = lireEnvSupabase();
   const isLogin = request.nextUrl.pathname.startsWith(LOGIN_PATH);
 
-  if (!url || !anonKey) {
+  if (!env) {
     return isLogin
       ? NextResponse.next()
       : NextResponse.redirect(new URL(LOGIN_PATH, request.url));
   }
 
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(url, anonKey, {
+  const supabase = createServerClient(env.url, env.anonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
