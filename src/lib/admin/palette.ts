@@ -1,0 +1,20 @@
+// Couleurs proposées pour les variantes de produits (données produit, pas des couleurs d'interface).
+export const PALETTE: { nom: string; teinte: string }[] = [
+  { nom: "Noir", teinte: "#141516" },
+  { nom: "Blanc", teinte: "#ffffff" },
+  { nom: "Gris", teinte: "#8a8d91" },
+  { nom: "Argent", teinte: "#c0c4c8" },
+  { nom: "Cuivre", teinte: "#b87333" },
+  { nom: "Or", teinte: "#d4af37" },
+  { nom: "Rouge", teinte: "#c62828" },
+  { nom: "Rose", teinte: "#e88aa8" },
+  { nom: "Bleu", teinte: "#1e6fd9" },
+  { nom: "Bleu nuit", teinte: "#1b2a4a" },
+  { nom: "Vert", teinte: "#2e7d32" },
+  { nom: "Beige", teinte: "#e8dcc4" },
+  { nom: "Marron", teinte: "#6d4c41" },
+  { nom: "Violet", teinte: "#7b3fa0" },
+  { nom: "Jaune", teinte: "#f2c230" },
+  { nom: "Orange", teinte: "#ef7d1a" },
+  { nom: "Transparent", teinte: "#eef2f5" },
+];

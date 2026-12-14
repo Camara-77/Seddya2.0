@@ -268,3 +268,219 @@ export async function supprimerCategorie(_: EtatAction, fd: FormData): Promise<E
     return reussite("Catégorie supprimée (ses produits restent, sans catégorie).");
   });
 }
+
+// ---- Formulaire produit en un seul écran -------------------------------------
+// Le client enchaîne : enregistrerFiche → organiserPhotos (retraits) → ajouterPhotoProduit (×n)
+// → organiserPhotos (ordre final) → publierProduit. Chaque appel reste petit (une photo à la fois).
+
+// La contenance n'est plus saisie (elle va dans la description) ; la colonne reste en base, inchangée.
+export type VarianteSaisie = { id?: string; couleur: string; teinte: string | null; prix: string; stock: string };
+export type FicheSaisie = {
+  id?: string;
+  nom: string;
+  categorieId: string;
+  nouvelleCategorie: string;
+  description: string;
+  misEnAvant: boolean;
+  pubMeta: boolean;
+  variantes: VarianteSaisie[];
+};
+export type ResultatFiche = { ok: boolean; message: string; id?: string; champ?: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const chaine = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const nombre = (v: unknown): number | null => {
+  const brut = chaine(v, 20).replace(/[\s.]/g, "");
+  if (!/^\d+$/.test(brut)) return null;
+  const n = Number(brut);
+  return Number.isSafeInteger(n) ? n : null;
+};
+
+// Catégorie existante (même nom, sans tenir compte des majuscules) ou nouvelle.
+async function categorieParNom(supabase: ClientAdmin, nom: string): Promise<string> {
+  const { data: meme } = await supabase.from("categories").select("id").ilike("nom", nom.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+  if (meme) return meme.id as string;
+  const base = slugifier(nom);
+  if (!base) throw new ErreurAdmin("Le nom de la catégorie doit contenir au moins une lettre ou un chiffre.");
+  const { count } = await supabase.from("categories").select("id", { count: "exact", head: true });
+  const slug = await slugLibre(supabase, "categories", base);
+  const { data, error } = await supabase.from("categories").insert({ nom, slug, ordre: count ?? 0 }).select("id").single();
+  if (error || !data) throw new ErreurAdmin("Création de la catégorie impossible.");
+  return data.id as string;
+}
+
+function lireVariantes(brutes: unknown) {
+  if (!Array.isArray(brutes)) return [];
+  if (brutes.length > 20) throw new ErreurAdmin("20 variantes maximum.");
+  const lignes = [];
+  for (const [i, b] of brutes.entries()) {
+    const v = (b ?? {}) as Record<string, unknown>;
+    const couleur = chaine(v.couleur, 60);
+    const prixBrut = chaine(v.prix, 20);
+    const stockBrut = chaine(v.stock, 20);
+    if (!prixBrut && !couleur) continue; // ligne vide : ignorée (brouillon)
+    const prix = nombre(prixBrut);
+    if (prix === null) throw new ErreurAdmin(`Ligne ${i + 1} : indiquez le prix en chiffres (FCFA, sans centimes).`);
+    const stock = stockBrut ? nombre(stockBrut) : 0;
+    if (stock === null || stock > 100000) throw new ErreurAdmin(`Ligne ${i + 1} : le stock est un nombre entier (0 ou plus).`);
+    const teinte = chaine(v.teinte, 7);
+    const id = chaine(v.id, 40);
+    lignes.push({
+      id: UUID.test(id) ? id : undefined,
+      couleur: couleur || null,
+      teinte: /^#[0-9a-fA-F]{6}$/.test(teinte) ? teinte : null,
+      prix_fcfa: prix,
+      stock,
+    });
+  }
+  return lignes;
+}
+
+export async function enregistrerFiche(saisie: FicheSaisie): Promise<ResultatFiche> {
+  try {
+    const supabase = await clientAdmin();
+    const s = (saisie ?? {}) as Partial<FicheSaisie>;
+    const nom = chaine(s.nom, 120);
+    if (nom.length < 2) return { ok: false, message: "Indiquez le nom du produit (2 caractères minimum).", champ: "nom" };
+    const variantes = lireVariantes(s.variantes);
+
+    let categoryId: string | null = null;
+    const nouvelle = chaine(s.nouvelleCategorie, 60);
+    if (nouvelle) categoryId = await categorieParNom(supabase, nouvelle);
+    else if (UUID.test(chaine(s.categorieId, 40))) categoryId = chaine(s.categorieId, 40);
+
+    const champs = {
+      nom,
+      description: chaine(s.description, 5000),
+      category_id: categoryId,
+      mis_en_avant: s.misEnAvant === true,
+      pub_meta: s.pubMeta === true,
+    };
+
+    let id = chaine(s.id, 40);
+    if (id) {
+      if (!UUID.test(id)) return { ok: false, message: "Produit introuvable : rechargez la page." };
+      const { error } = await supabase.from("products").update(champs).eq("id", id);
+      if (error) return { ok: false, message: "Enregistrement impossible. Réessayez." };
+    } else {
+      // L'adresse de la page est créée depuis le nom (et ne change plus ensuite, pour ne pas casser les liens partagés).
+      const base = slugifier(nom);
+      if (!base) return { ok: false, message: "Le nom doit contenir au moins une lettre ou un chiffre.", champ: "nom" };
+      const slug = await slugLibre(supabase, "products", base);
+      const { data, error } = await supabase.from("products").insert({ ...champs, slug, visible: false }).select("id").single();
+      if (error || !data) return { ok: false, message: messageDoublon(error?.code, "Création impossible. Réessayez.") };
+      id = data.id as string;
+    }
+
+    // Variantes : mise à jour, ajout, retrait.
+    const { data: existantes, error: e1 } = await supabase.from("variants").select("id").eq("product_id", id);
+    if (e1) throw e1;
+    const connues = new Set((existantes ?? []).map((v) => v.id as string));
+    const gardees = new Set<string>();
+    for (const { id: vid, ...v } of variantes) {
+      if (vid && connues.has(vid)) {
+        gardees.add(vid);
+        const { error } = await supabase.from("variants").update(v).eq("id", vid);
+        if (error) return { ok: false, id, message: "Une variante n’a pas pu être enregistrée. Réessayez." };
+      } else {
+        const { error } = await supabase.from("variants").insert({ ...v, product_id: id });
+        if (error) return { ok: false, id, message: "Une variante n’a pas pu être ajoutée. Réessayez." };
+      }
+    }
+    const aRetirer = [...connues].filter((v) => !gardees.has(v));
+    if (aRetirer.length) {
+      const { error } = await supabase.from("variants").delete().in("id", aRetirer);
+      if (error) return { ok: false, id, message: "Une variante n’a pas pu être retirée. Réessayez." };
+    }
+    updateTag("catalogue");
+    return { ok: true, id, message: "Informations enregistrées." };
+  } catch (e) {
+    if (e instanceof ErreurAdmin) return { ok: false, message: e.message };
+    console.error(e);
+    return { ok: false, message: "Une erreur est survenue. Réessayez." };
+  }
+}
+
+// Ajoute une photo et renvoie son identifiant (pour l'ordre final).
+export async function ajouterPhotoProduit(fd: FormData): Promise<ResultatFiche> {
+  try {
+    const supabase = await clientAdmin();
+    const produitId = texte(fd, "product_id", 40);
+    if (!UUID.test(produitId)) return { ok: false, message: "Produit introuvable." };
+    const fichier = fichierImage(fd, "fichier");
+    if (!fichier) return { ok: false, message: "Choisissez une photo." };
+    const { data: existantes, error } = await supabase.from("product_images").select("ordre").eq("product_id", produitId);
+    if (error) throw error;
+    const pris = new Set((existantes ?? []).map((p) => p.ordre as number));
+    const ordre = [1, 2, 3, 4].find((o) => !pris.has(o));
+    if (!ordre) return { ok: false, message: `${PHOTOS_MAX} photos maximum.` };
+    const { url } = await envoyerImage(supabase, fichier, `produits/${produitId}`);
+    const { data, error: e2 } = await supabase
+      .from("product_images")
+      .insert({ product_id: produitId, url, alt: texte(fd, "alt", 200), ordre })
+      .select("id")
+      .single();
+    if (e2 || !data) {
+      const chemin = cheminDepuisUrl(url);
+      if (chemin) await supabase.storage.from(BUCKET).remove([chemin]);
+      return { ok: false, message: "Photo envoyée mais non enregistrée. Réessayez." };
+    }
+    updateTag("catalogue");
+    return { ok: true, id: data.id as string, message: "Photo ajoutée." };
+  } catch (e) {
+    if (e instanceof ErreurAdmin) return { ok: false, message: e.message };
+    console.error(e);
+    return { ok: false, message: "Envoi de la photo impossible. Réessayez." };
+  }
+}
+
+// Garde les photos « ids » dans cet ordre (la première est la principale) et supprime les autres.
+export async function organiserPhotos(produitId: string, ids: string[]): Promise<EtatAction> {
+  return executer(async () => {
+    const supabase = await clientAdmin();
+    if (!UUID.test(String(produitId)) || !Array.isArray(ids) || ids.length > PHOTOS_MAX) return echec("Photos invalides.");
+    const { data: photos, error } = await supabase.from("product_images").select("*").eq("product_id", produitId);
+    if (error) throw error;
+    const parId = new Map((photos ?? []).map((p) => [p.id as string, p]));
+    const voulues = ids.filter((i) => parId.has(i));
+    const aSupprimer = (photos ?? []).filter((p) => !voulues.includes(p.id as string));
+    if (aSupprimer.length) {
+      const { error: e1 } = await supabase.from("product_images").delete().in("id", aSupprimer.map((p) => p.id));
+      if (e1) return echec("Suppression d’une photo impossible.");
+      const chemins = aSupprimer.map((p) => cheminDepuisUrl(p.url as string)).filter((c): c is string => Boolean(c));
+      if (chemins.length) await supabase.storage.from(BUCKET).remove(chemins);
+    }
+    if (voulues.length) {
+      // Un seul upsert : la contrainte d'unicité (produit, ordre) est vérifiée en fin d'instruction.
+      const { error: e2 } = await supabase
+        .from("product_images")
+        .upsert(voulues.map((i, n) => ({ ...parId.get(i), ordre: n + 1 })));
+      if (e2) return echec("Réorganisation des photos impossible.");
+    }
+    updateTag("catalogue");
+    return reussite("Photos enregistrées.");
+  });
+}
+
+export async function publierProduit(id: string, visible: boolean): Promise<EtatAction> {
+  const fd = new FormData();
+  fd.set("id", String(id));
+  fd.set("visible", visible ? "1" : "0");
+  return changerVisibilite(null, fd);
+}
+
+export async function supprimerProduit(id: string): Promise<EtatAction> {
+  const etat = await executer(async () => {
+    const supabase = await clientAdmin();
+    if (!UUID.test(String(id))) return echec("Produit introuvable.");
+    const { data: photos } = await supabase.from("product_images").select("url").eq("product_id", id);
+    const { error } = await supabase.from("products").delete().eq("id", id);
+    if (error) return echec("Suppression impossible. Réessayez.");
+    const chemins = (photos ?? []).map((p) => cheminDepuisUrl(p.url as string)).filter((c): c is string => Boolean(c));
+    if (chemins.length) await supabase.storage.from(BUCKET).remove(chemins);
+    updateTag("catalogue");
+    return reussite("Produit supprimé.");
+  });
+  if (etat?.ok) redirect("/admin/produits");
+  return etat;
+}

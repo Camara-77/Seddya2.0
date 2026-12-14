@@ -14,7 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { IcAlerte, IcChevronBas, IcCoche, IcEnvoi, IcImage, IcSupprimer } from "@/components/Pictos";
+import { IcAlerte, IcChevronBas, IcCoche, IcEnvoi, IcImage, IcInfo, IcSupprimer } from "@/components/Pictos";
 
 type Commun = {
   libelle: string;
@@ -80,8 +80,9 @@ function Pied({ idAide, idErreur, aide, erreur, compteur }: { idAide: string; id
           </p>
         )}
         {aide && (
-          <p id={idAide} className="text-xs text-encre-douce">
-            {aide}
+          <p id={idAide} className="flex items-start gap-1.5 text-xs text-encre-douce">
+            <IcInfo className="mt-px size-3.5 text-cuivre" />
+            <span>{aide}</span>
           </p>
         )}
       </div>

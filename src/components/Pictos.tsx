@@ -62,6 +62,7 @@ export const IcMesure = (p: P) => (<Icone {...p}><path d="M8 2h8" /><path d="M9 
 export const IcDossier = (p: P) => (<Icone {...p}><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" /></Icone>);
 export const IcAlerte = (p: P) => (<Icone {...p}><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></Icone>);
 export const IcCoche = (p: P) => (<Icone {...p}><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></Icone>);
+export const IcInfo = (p: P) => (<Icone {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></Icone>);
 export const IcChevronBas = (p: P) => (<Icone {...p}><path d="m6 9 6 6 6-6" /></Icone>);
 export const IcSlug = (p: P) => (<Icone {...p}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></Icone>);
 

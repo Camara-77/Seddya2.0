@@ -1,29 +1,24 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
-import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
-import { Carte, Chargement, PageAdmin } from "@/components/admin/Champs";
-import { ChampsProduit } from "@/components/admin/ChampsProduit";
-import { IcPlus } from "@/components/admin/Icones";
-import { creerProduit } from "@/lib/admin/actions-produits";
+import { Chargement, PageAdmin } from "@/components/admin/Champs";
+import { FormulaireProduit } from "@/components/admin/FormulaireProduit";
+import { IcRetour } from "@/components/admin/Icones";
 import { categoriesAdmin } from "@/lib/admin/lecture";
 
 async function Nouveau() {
   await connection();
   const categories = await categoriesAdmin();
-  return (
-    <Carte>
-      <Formulaire action={creerProduit} className="flex flex-col gap-4">
-        <ChampsProduit categories={categories} />
-        <p className="text-sm text-encre-douce">Le produit est créé masqué. Vous ajouterez ensuite ses photos et ses variantes.</p>
-        <BoutonEnvoi icone={<IcPlus />} className="self-start">Créer le produit</BoutonEnvoi>
-      </Formulaire>
-    </Carte>
-  );
+  return <FormulaireProduit categories={categories} />;
 }
 
 export default function PageNouveauProduit() {
   return (
-    <PageAdmin titre="Nouveau produit" sousTitre="Étape 1 : les informations. Photos et variantes ensuite.">
+    <PageAdmin
+      titre="Nouveau produit"
+      sousTitre="Remplissez les étapes dans l’ordre, puis cliquez sur « Enregistrer le produit »."
+      action={<Link href="/admin/produits" className="flex min-h-11 items-center gap-1 text-sm font-medium text-cuivre"><IcRetour className="size-4" /> Tous les produits</Link>}
+    >
       <Suspense fallback={<Chargement />}>
         <Nouveau />
       </Suspense>
