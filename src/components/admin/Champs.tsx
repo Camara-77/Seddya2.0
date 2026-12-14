@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IcChevronBas } from "@/components/Pictos";
 
 // Champs modernes partagés avec la boutique (icône, erreurs en ligne, compteur…).
 export { Champ, Zone, Selection, Interrupteur, DeposerImage } from "@/components/formulaire/Champs";
@@ -54,5 +55,41 @@ export function Chargement() {
         <div key={i} className="h-20 rounded-seddya bg-fond-doux motion-safe:animate-pulse" />
       ))}
     </div>
+  );
+}
+
+// Section repliable (page Contenu) : titre clair, aide en une phrase, contenu caché tant qu'on ne l'ouvre pas.
+export function SectionRepliable({
+  titre,
+  icone,
+  description,
+  ouvert,
+  etat,
+  children,
+}: {
+  titre: string;
+  icone?: ReactNode;
+  description?: string;
+  ouvert?: boolean;
+  etat?: { fait: boolean; libelle: string };
+  children: ReactNode;
+}) {
+  return (
+    <details open={ouvert} className="group rounded-seddya border border-bordure bg-surface">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-4 md:px-5 [&::-webkit-details-marker]:hidden">
+        {icone && <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-cuivre-doux text-cuivre">{icone}</span>}
+        <span className="flex flex-1 flex-col">
+          <span className="text-lg font-semibold leading-tight">{titre}</span>
+          {description && <span className="text-sm text-encre-douce">{description}</span>}
+        </span>
+        {etat && (
+          <span className={`hidden rounded-full px-3 py-1 text-xs font-semibold sm:inline ${etat.fait ? "bg-vert-doux text-vert" : "bg-gris-doux text-encre-douce"}`}>
+            {etat.libelle}
+          </span>
+        )}
+        <IcChevronBas className="size-5 shrink-0 text-encre-douce transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-4 border-t border-bordure p-4 md:p-5">{children}</div>
+    </details>
   );
 }

@@ -16,15 +16,15 @@ async function Stock() {
     return (
       <EtatVide
         icone={<IcStock className="size-8" />}
-        titre="Aucune variante à suivre"
+        titre="Aucun stock à suivre pour l’instant"
         texte={
           tous.length === 0
-            ? "Le stock se règle par variante (couleur, contenance…). Créez d’abord un produit, puis ajoutez-lui une variante avec un prix."
-            : "Vos produits n’ont pas encore de variante. Ouvrez un produit et ajoutez une variante avec son prix et son stock."
+            ? "Créez d’abord un produit : à l’étape 5, indiquez son prix et son stock (ou un prix et un stock par couleur)."
+            : "Vos produits n’ont pas encore de prix. Ouvrez un produit et remplissez l’étape 5 « Prix et couleurs »."
         }
         action={
           <Link href={tous.length ? `/admin/produits/${tous[0].id}` : "/admin/produits/nouveau"} className="flex items-center gap-2 rounded-full bg-cuivre px-5 font-semibold text-sur-cuivre">
-            <IcPlus className="size-4" /> {tous.length ? "Ajouter une variante" : "Créer un produit"}
+            <IcPlus className="size-4" /> {tous.length ? "Indiquer un prix" : "Créer un produit"}
           </Link>
         }
       />
@@ -35,7 +35,7 @@ async function Stock() {
     <>
       {epuises > 0 && (
         <p className="rounded-seddya bg-cuivre-doux px-4 py-3 text-sm font-medium text-cuivre">
-          {epuises} variante{epuises > 1 ? "s" : ""} épuisée{epuises > 1 ? "s" : ""} : les clients ne peuvent plus les commander.
+          {epuises} article{epuises > 1 ? "s" : ""} en rupture (stock à 0) : les clients ne peuvent plus {epuises > 1 ? "les" : "le"} commander.
         </p>
       )}
       <ul className="flex flex-col gap-3">
@@ -63,7 +63,7 @@ async function Stock() {
 
 export default function PageStock() {
   return (
-    <PageAdmin titre="Stock" sousTitre="Ajustez avec − et +, puis Enregistrer. Le stock baisse tout seul quand vous validez une commande.">
+    <PageAdmin titre="Stock" sousTitre="Changez la quantité avec − et +, puis Enregistrer. Le stock baisse tout seul quand vous validez une commande.">
       <Suspense fallback={<Chargement />}>
         <Stock />
       </Suspense>

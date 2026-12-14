@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
-import { Carte, Champ, Chargement, EtatVide, PageAdmin } from "@/components/admin/Champs";
+import { Carte, Champ, Chargement, EtatVide, PageAdmin, SectionRepliable } from "@/components/admin/Champs";
 import { IcAnnuler, IcCible, IcDossier, IcMasque, IcPlus, IcProduits, IcVisible } from "@/components/admin/Icones";
 import { Photo } from "@/components/Photo";
 import { BoutonCopier } from "@/components/admin/BoutonCopier";
@@ -19,7 +19,7 @@ async function Liste() {
         <EtatVide
           icone={<IcProduits className="size-8" />}
           titre="Aucun produit pour l’instant"
-          texte="Créez votre premier produit : nom, puis 3 photos et une variante avec son prix pour le rendre visible."
+          texte="Créez votre premier produit : un nom, 3 photos et un prix suffisent pour le mettre en ligne."
           action={
             <Link href="/admin/produits/nouveau" className="flex items-center gap-2 rounded-full bg-cuivre px-5 font-semibold text-sur-cuivre">
               <IcPlus className="size-4" /> Nouveau produit
@@ -56,17 +56,8 @@ async function Liste() {
         </ul>
       )}
 
-      <Carte titre="Catalogue Meta" icone={<IcCible />} description="Facebook / Instagram">
-        <p className="text-sm text-encre-douce">
-          {produits.filter((p) => p.visible && p.pub_meta).length} produit(s) visibles cochés « Mettre en pub Meta ». À coller
-          dans Meta Commerce Manager comme flux de données : <code className="break-all">/api/meta-catalogue.csv</code>
-        </p>
-        <div>
-          <BoutonCopier chemin="/api/meta-catalogue.csv" libelle="Copier l’URL du flux" />
-        </div>
-      </Carte>
-
-      <Carte titre="Catégories" icone={<IcDossier />}>
+      <Carte titre="Catégories" icone={<IcDossier />} description="Les rayons de la boutique. Vous pouvez aussi en créer une directement en ajoutant un produit.">
+        {categories.length === 0 && <p className="text-sm text-encre-douce">Aucune catégorie pour l’instant.</p>}
         <ul className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <li key={c.id}>
@@ -85,6 +76,15 @@ async function Liste() {
           <BoutonEnvoi variante="secondaire" icone={<IcPlus />} className="mb-0.5 min-h-12">Ajouter</BoutonEnvoi>
         </Formulaire>
       </Carte>
+      <SectionRepliable titre="Publicités Facebook / Instagram" icone={<IcCible />} description="Facultatif : pour montrer vos produits dans vos pubs Meta.">
+        <p className="text-sm text-encre-douce">
+          {produits.filter((p) => p.visible && p.pub_meta).length} produit(s) visible(s) avec l’option « Publicité Facebook / Instagram ». Pour les envoyer à Meta,
+          copiez ce lien et collez-le dans Meta Commerce Manager (Catalogue › Sources de données › Flux de données).
+        </p>
+        <div>
+          <BoutonCopier chemin="/api/meta-catalogue.csv" libelle="Copier le lien du catalogue" />
+        </div>
+      </SectionRepliable>
     </>
   );
 }
@@ -94,7 +94,7 @@ export default function PageProduits() {
     <PageAdmin
       titre="Produits"
       action={
-        <Link href="/admin/produits/nouveau" className="flex items-center gap-2 rounded-full bg-cuivre px-4 font-semibold text-sur-cuivre">
+        <Link href="/admin/produits/nouveau" className="flex min-h-12 items-center gap-2 rounded-full bg-cuivre px-5 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
           <IcPlus className="size-4" />
           Nouveau produit
         </Link>
