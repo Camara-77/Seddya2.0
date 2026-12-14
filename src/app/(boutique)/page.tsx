@@ -11,18 +11,18 @@ export default async function Accueil() {
   const { banniere } = contenu;
 
   return (
-    <main className="flex flex-col gap-8">
-      <section className="relative isolate flex min-h-[68svh] flex-col justify-between overflow-hidden bg-encre px-4 pb-8 pt-3 text-sur-cuivre md:min-h-[560px]">
+    <main className="flex flex-col gap-6">
+      <section className="relative isolate flex h-[46svh] min-h-80 flex-col justify-between overflow-hidden bg-encre px-4 pb-6 pt-3 text-sur-cuivre md:h-[420px]">
         {banniere.imageUrl && (
-          <Photo src={banniere.imageUrl} alt="" fill priority sizes="100vw" className="-z-10 object-cover" />
+          <Photo src={banniere.imageUrl} alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_30%]" />
         )}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-encre/70 via-encre/10 to-transparent" aria-hidden />
         <div className="mx-auto w-full max-w-6xl">
           <Logo logo={contenu.logo} />
         </div>
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-4">
-          {banniere.titre && <h1 className="max-w-xl text-4xl font-semibold leading-tight md:text-5xl">{banniere.titre}</h1>}
-          {banniere.texte && <p className="max-w-md text-lg">{banniere.texte}</p>}
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3">
+          {banniere.titre && <h1 className="max-w-xl text-3xl font-semibold leading-tight md:text-5xl">{banniere.titre}</h1>}
+          {banniere.texte && <p className="max-w-md">{banniere.texte}</p>}
           <Link href="/catalogue" className="verre-sombre inline-flex items-center rounded-full px-6 font-semibold">
             Voir le catalogue
           </Link>
