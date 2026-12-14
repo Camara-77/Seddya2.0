@@ -31,6 +31,7 @@ function champsProduit(fd: FormData) {
     description: texte(fd, "description", 5000),
     category_id: texte(fd, "category_id", 40) || null,
     mis_en_avant: fd.get("mis_en_avant") === "on",
+    pub_meta: fd.get("pub_meta") === "on",
   };
 }
 

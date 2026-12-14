@@ -7,11 +7,12 @@ const production = process.env.NODE_ENV === "production";
 const csp = [
   "default-src 'self'",
   // Next.js injecte des scripts en ligne pour l'hydratation ; 'unsafe-eval' seulement en développement.
-  `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"}`,
+  // connect.facebook.net : script du Pixel Meta (chargé seulement si un ID Pixel est réglé).
+  `script-src 'self' 'unsafe-inline' https://connect.facebook.net${production ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co",
+  "img-src 'self' data: blob: https://*.supabase.co https://www.facebook.com",
   "font-src 'self'",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${production ? "" : " ws:"}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net${production ? "" : " ws:"}`,
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",

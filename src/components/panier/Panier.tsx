@@ -9,6 +9,7 @@ import { chiffres } from "@/lib/commande/whatsapp";
 import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
 import { formaterPrix } from "@/lib/format";
 import { QUANTITE_MAX } from "@/lib/commande/validation";
+import { lireUtm, suivre } from "@/lib/client/meta";
 import type { TextesPages } from "@/lib/donnees/types";
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
@@ -23,12 +24,21 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
   const total = totalPanier(lignes);
   const articles = lignes.map((l) => ({ variantId: l.variantId, quantite: l.quantite }));
   const tel = chiffres(numeroTelephone);
+  const evenement = () => ({
+    content_ids: lignes.map((l) => l.produitSlug),
+    content_type: "product",
+    num_items: lignes.reduce((s, l) => s + l.quantite, 0),
+    value: total,
+    currency: "XOF",
+  });
 
   function commanderWhatsApp() {
     setErreur(null);
+    suivre("InitiateCheckout", evenement());
     demarrer(async () => {
-      const r = await passerCommande({ source: "whatsapp", articles });
+      const r = await passerCommande({ source: "whatsapp", articles, utm: lireUtm() });
       if (!r.ok) return setErreur(r.erreur);
+      suivre("Contact", evenement());
       viderPanier();
       setConfirmation(r);
       if (r.lienWhatsApp) window.location.href = r.lienWhatsApp;
@@ -47,8 +57,10 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
         telephone: String(data.get("telephone") ?? ""),
         adresse: String(data.get("adresse") ?? ""),
         piege: String(data.get("site_web") ?? ""),
+        utm: lireUtm(),
       });
       if (!r.ok) return setErreur(r.erreur);
+      suivre("Lead", evenement());
       viderPanier();
       setConfirmation(r);
     });
@@ -120,7 +132,7 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
         </button>
         <div className="flex gap-3">
           {tel && (
-            <a href={`tel:+${tel}`} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-bordure bg-surface px-4 font-medium">
+            <a href={`tel:+${tel}`} onClick={() => suivre("Contact", evenement())} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-bordure bg-surface px-4 font-medium">
               <IconeTelephone className="size-5" />
               Appeler
             </a>

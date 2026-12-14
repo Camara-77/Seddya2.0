@@ -16,6 +16,9 @@ async function Ventes() {
             <p className="text-sm text-encre-douce">{p.libelle}</p>
             <p className="mt-1 text-2xl font-semibold text-cuivre">{formaterPrix(p.chiffreAffaires)}</p>
             <p className="text-sm">{p.commandes} commande{p.commandes > 1 ? "s" : ""}</p>
+            <p className="mt-2 border-t border-bordure pt-2 text-sm text-encre-douce">
+              Venues de Meta : {p.meta.commandes} · {formaterPrix(p.meta.chiffreAffaires)}
+            </p>
           </li>
         ))}
       </ul>

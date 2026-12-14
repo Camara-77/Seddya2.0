@@ -26,6 +26,10 @@ export function ChampsProduit({ produit, categories }: { produit?: ProduitAdmin;
         <input type="checkbox" name="mis_en_avant" defaultChecked={produit?.mis_en_avant} className="size-5 accent-cuivre" />
         <span>Mettre en avant dans « Populaires »</span>
       </label>
+      <label className="flex items-center gap-3">
+        <input type="checkbox" name="pub_meta" defaultChecked={produit?.pub_meta} className="size-5 accent-cuivre" />
+        <span>Mettre en pub Meta (ajouté au catalogue Facebook / Instagram)</span>
+      </label>
     </>
   );
 }

@@ -20,12 +20,13 @@ export type ProduitAdmin = {
   category_id: string | null;
   visible: boolean;
   mis_en_avant: boolean;
+  pub_meta: boolean;
   product_images: PhotoAdmin[];
   variants: VarianteAdmin[];
 };
 
 const SELECT =
-  "id, nom, slug, description, category_id, visible, mis_en_avant, product_images(id, url, alt, ordre), variants(id, couleur, teinte, contenance, prix_fcfa, stock)";
+  "id, nom, slug, description, category_id, visible, mis_en_avant, pub_meta, product_images(id, url, alt, ordre), variants(id, couleur, teinte, contenance, prix_fcfa, stock)";
 
 function trier(p: ProduitAdmin): ProduitAdmin {
   return {
@@ -73,6 +74,7 @@ export type CommandeAdmin = {
   source: "whatsapp" | "appel" | "formulaire";
   total_fcfa: number;
   created_at: string;
+  utm: string | null;
   order_items: { id: string; produit_nom: string; variante_libelle: string; quantite: number; prix_unitaire_fcfa: number }[];
 };
 
@@ -80,7 +82,7 @@ export async function commandesAdmin(statut: Statut | null): Promise<CommandeAdm
   const supabase = await clientAdmin();
   let requete = supabase
     .from("orders")
-    .select("id, statut, nom, telephone, adresse, source, total_fcfa, created_at, order_items(id, produit_nom, variante_libelle, quantite, prix_unitaire_fcfa)")
+    .select("id, statut, nom, telephone, adresse, source, total_fcfa, created_at, utm, order_items(id, produit_nom, variante_libelle, quantite, prix_unitaire_fcfa)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (statut) requete = requete.eq("statut", statut);
@@ -89,7 +91,12 @@ export async function commandesAdmin(statut: Statut | null): Promise<CommandeAdm
   return data as unknown as CommandeAdmin[];
 }
 
-export type Periode = { libelle: string; commandes: number; chiffreAffaires: number };
+export type Periode = {
+  libelle: string;
+  commandes: number;
+  chiffreAffaires: number;
+  meta: { commandes: number; chiffreAffaires: number };
+};
 
 // Dakar est à UTC+0 : les bornes de jour/semaine/mois sont calculées en UTC.
 export async function ventes(maintenant = new Date()): Promise<Periode[]> {
@@ -102,15 +109,22 @@ export async function ventes(maintenant = new Date()): Promise<Periode[]> {
   const supabase = await clientAdmin();
   const { data, error } = await supabase
     .from("orders")
-    .select("total_fcfa, created_at")
+    .select("total_fcfa, created_at, utm")
     .neq("statut", "annulee")
     .gte("created_at", debut.toISOString());
   if (error) throw error;
-  const lignes = (data ?? []) as { total_fcfa: number; created_at: string }[];
+  const lignes = (data ?? []) as { total_fcfa: number; created_at: string; utm: string | null }[];
 
   const calcul = (libelle: string, depuis: Date): Periode => {
     const dedans = lignes.filter((l) => new Date(l.created_at) >= depuis);
-    return { libelle, commandes: dedans.length, chiffreAffaires: dedans.reduce((s, l) => s + l.total_fcfa, 0) };
+    const meta = dedans.filter((l) => l.utm?.startsWith("meta") || l.utm?.startsWith("facebook") || l.utm?.startsWith("instagram"));
+    const somme = (ls: typeof lignes) => ls.reduce((s, l) => s + l.total_fcfa, 0);
+    return {
+      libelle,
+      commandes: dedans.length,
+      chiffreAffaires: somme(dedans),
+      meta: { commandes: meta.length, chiffreAffaires: somme(meta) },
+    };
   };
   return [calcul("Aujourd’hui", jour), calcul("Cette semaine", semaine), calcul("Ce mois-ci", mois)];
 }

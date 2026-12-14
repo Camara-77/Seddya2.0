@@ -39,7 +39,7 @@ async function Liste({ searchParams }: { searchParams: Promise<Record<string, st
             <li key={c.id} className="flex flex-col gap-3 rounded-seddya border border-bordure bg-surface p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold">
-                  Réf. {c.id.slice(0, 8).toUpperCase()} <span className="font-normal text-encre-douce">· {SOURCES[c.source]}</span>
+                  Réf. {c.id.slice(0, 8).toUpperCase()} <span className="font-normal text-encre-douce">· {SOURCES[c.source]}{c.utm && ` · ${c.utm}`}</span>
                 </p>
                 <p className="text-sm text-encre-douce">{date.format(new Date(c.created_at))}</p>
               </div>

@@ -17,6 +17,8 @@ export type DemandeCommande = {
   adresse?: string;
   /** Champ piège invisible : rempli uniquement par les robots. */
   piege?: string;
+  /** Provenance publicitaire (ex. meta/paid/thermos-azim-2l), revalidée par la base. */
+  utm?: string;
 };
 
 export type ResultatCommande =
@@ -78,6 +80,7 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
       p_adresse: adresse,
       p_source: source,
       p_articles: articles.map((a) => ({ variant_id: a.variantId, quantite: a.quantite })),
+      p_utm: nettoyer(demande.utm, 100).toLowerCase().replace(/[^a-z0-9_./-]/g, "") || null,
     });
     if (error || typeof data !== "string") {
       const message = messagePublic(error?.message);

@@ -25,6 +25,7 @@ export type Produit = {
   description: string;
   categorieSlug: string | null;
   misEnAvant: boolean;
+  pubMeta: boolean;
   images: Photo[];
   variantes: Variante[];
 };
@@ -35,6 +36,7 @@ export type ContenuSite = {
   whatsapp: { numero: string };
   footer: { texte: string };
   mentionsLegales: { texte: string };
+  meta: { pixelId: string };
   textes: TextesPages;
 };
 

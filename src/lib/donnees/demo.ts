@@ -27,6 +27,7 @@ export const produitsDemo: Produit[] = [
     description: "Garde le thé et le café chauds jusqu’à 24 heures. Bouchon verseur, poignée solide.",
     categorieSlug: "thermos",
     misEnAvant: true,
+    pubMeta: true,
     images: photos("azim", "Thermos Azim 2 L"),
     variantes: [
       { id: "v-azim-cuivre", couleur: "Cuivre", teinte: null, contenance: "2 L", prixFcfa: 12000, stock: 8 },
@@ -40,6 +41,7 @@ export const produitsDemo: Produit[] = [
     description: "Double paroi en acier inoxydable, léger et facile à nettoyer.",
     categorieSlug: "thermos",
     misEnAvant: true,
+    pubMeta: true,
     images: photos("inox", "Thermos Inox"),
     variantes: [
       { id: "v-inox-1l", couleur: "Argent", teinte: null, contenance: "1 L", prixFcfa: 8500, stock: 10 },
@@ -53,6 +55,7 @@ export const produitsDemo: Produit[] = [
     description: "Tasse avec couvercle coulissant, idéale pour le trajet.",
     categorieSlug: "tasses",
     misEnAvant: true,
+    pubMeta: true,
     images: photos("tasse", "Tasse isotherme"),
     variantes: [
       { id: "v-tasse-blanc", couleur: "Blanc", teinte: null, contenance: "350 ml", prixFcfa: 6000, stock: 12 },
@@ -66,6 +69,7 @@ export const produitsDemo: Produit[] = [
     description: "Bouteille isotherme finition cuivre, garde l’eau fraîche toute la journée.",
     categorieSlug: "bouteilles",
     misEnAvant: true,
+    pubMeta: true,
     images: photos("cuivre", "Bouteille cuivre"),
     variantes: [
       { id: "v-cuivre-750", couleur: "Cuivre", teinte: null, contenance: "750 ml", prixFcfa: 10000, stock: 6 },
@@ -78,6 +82,7 @@ export const produitsDemo: Produit[] = [
     description: "Gourde légère avec bec sport, pour la salle ou la route.",
     categorieSlug: "bouteilles",
     misEnAvant: false,
+    pubMeta: false,
     images: photos("gourde", "Gourde sport"),
     variantes: [
       { id: "v-gourde-bleu", couleur: "Bleu", teinte: null, contenance: "600 ml", prixFcfa: 7500, stock: 9 },
@@ -98,4 +103,5 @@ export const contenuDemo: ContenuSite = {
   footer: { texte: "Seddya — Dakar" },
   mentionsLegales: { texte: "Seddya, boutique en ligne à Dakar (Sénégal)." },
   textes: textesParDefaut,
+  meta: { pixelId: "" },
 };

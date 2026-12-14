@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
 import { Carte, Champ, Chargement, PageAdmin } from "@/components/admin/Champs";
 import { Photo } from "@/components/Photo";
+import { BoutonCopier } from "@/components/admin/BoutonCopier";
 import { creerCategorie, supprimerCategorie } from "@/lib/admin/actions-produits";
 import { categoriesAdmin, produitsAdmin } from "@/lib/admin/lecture";
 import { formaterPrix, prixMin } from "@/lib/format";
@@ -33,11 +34,22 @@ async function Liste() {
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${p.visible ? "bg-cuivre text-sur-cuivre" : "bg-fond-doux text-encre-douce"}`}>
                   {p.visible ? "Visible" : "Masqué"}
                 </span>
+                {p.pub_meta && <span className="rounded-full bg-fond-doux px-3 py-1 text-xs font-semibold text-encre">Meta</span>}
               </Link>
             </li>
           ))}
         </ul>
       )}
+
+      <Carte titre="Catalogue Meta (Facebook / Instagram)">
+        <p className="text-sm text-encre-douce">
+          {produits.filter((p) => p.visible && p.pub_meta).length} produit(s) visibles cochés « Mettre en pub Meta ». À coller
+          dans Meta Commerce Manager comme flux de données : <code className="break-all">/api/meta-catalogue.csv</code>
+        </p>
+        <div>
+          <BoutonCopier chemin="/api/meta-catalogue.csv" libelle="Copier l’URL du flux" />
+        </div>
+      </Carte>
 
       <Carte titre="Catégories">
         <ul className="flex flex-wrap gap-2">

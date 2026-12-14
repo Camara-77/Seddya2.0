@@ -69,6 +69,23 @@ async function Contenu() {
         </Formulaire>
       </Carte>
 
+      <Carte titre="Pixel Meta (pubs Facebook / Instagram)">
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
+          <input type="hidden" name="cle" value="meta" />
+          <Champ
+            libelle="ID Pixel Meta"
+            name="pixel_id"
+            inputMode="numeric"
+            pattern="[0-9]{5,20}"
+            maxLength={20}
+            defaultValue={c.meta.pixelId}
+            placeholder="123456789012345"
+            aide="Dans Meta Events Manager > Sources de données. Laissez vide pour désactiver le Pixel."
+          />
+          <BoutonEnvoi className="self-start">Enregistrer le Pixel</BoutonEnvoi>
+        </Formulaire>
+      </Carte>
+
       <Carte titre="Textes des pages">
         <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
           <input type="hidden" name="cle" value="textes" />

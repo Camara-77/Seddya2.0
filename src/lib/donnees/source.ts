@@ -15,13 +15,14 @@ type LigneProduit = {
   slug: string;
   description: string;
   mis_en_avant: boolean;
+  pub_meta: boolean;
   categories: { slug: string } | null;
   product_images: { url: string; alt: string; ordre: number }[];
   variants: { id: string; couleur: string | null; teinte: string | null; contenance: string | null; prix_fcfa: number; stock: number }[];
 };
 
 const SELECT_PRODUIT =
-  "id, nom, slug, description, mis_en_avant, categories(slug), product_images(url, alt, ordre), variants(id, couleur, teinte, contenance, prix_fcfa, stock)";
+  "id, nom, slug, description, mis_en_avant, pub_meta, categories(slug), product_images(url, alt, ordre), variants(id, couleur, teinte, contenance, prix_fcfa, stock)";
 
 function versProduit(l: LigneProduit): Produit {
   return {
@@ -31,6 +32,7 @@ function versProduit(l: LigneProduit): Produit {
     description: l.description,
     categorieSlug: l.categories?.slug ?? null,
     misEnAvant: l.mis_en_avant,
+    pubMeta: l.pub_meta,
     images: [...l.product_images]
       .sort((a, b) => a.ordre - b.ordre)
       .map((i) => ({ url: i.url, alt: i.alt || l.nom })),
@@ -111,6 +113,8 @@ async function lireContenuBase(): Promise<ContenuSite> {
   const footer = parCle.get("footer") ?? {};
   const mentions = parCle.get("mentions_legales") ?? {};
   const textes = parCle.get("textes") ?? {};
+  const meta = parCle.get("meta") ?? {};
+  const pixelId = texte(meta.pixel_id);
   return {
     logo: { url: texteOuNull(logo.url), alt: texte(logo.alt, "Seddya") },
     banniere: {
@@ -121,6 +125,7 @@ async function lireContenuBase(): Promise<ContenuSite> {
     whatsapp: { numero: texte(whatsapp.numero) },
     footer: { texte: texte(footer.texte) },
     mentionsLegales: { texte: texte(mentions.texte) },
+    meta: { pixelId: /^\d{5,20}$/.test(pixelId) ? pixelId : "" },
     textes: {
       populaires: texte(textes.populaires) || textesParDefaut.populaires,
       panierVide: texte(textes.panier_vide) || textesParDefaut.panierVide,

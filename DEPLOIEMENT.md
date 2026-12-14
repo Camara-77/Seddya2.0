@@ -43,3 +43,28 @@ Pensez à mettre ce domaine dans **Site URL** et **Redirect URLs** de Supabase.
 - Les changements faits dans le back-office apparaissent immédiatement dans la boutique.
 - Sécurité déjà en place : RLS sur toutes les tables, commandes validées par la base (téléphone, quantités 1 à 20, stock),
   limite de fréquence, champ anti-robots, en-têtes HTTP (CSP, HSTS, X-Frame-Options…), photos JPEG/PNG/WebP de 5 Mo maximum.
+
+## 6. Lancer une pub Meta (Facebook / Instagram)
+
+À faire une fois le site en ligne (Meta doit pouvoir lire votre adresse publique).
+
+**Une seule fois :**
+
+1. Sur business.facebook.com, ouvrez **Events Manager > Sources de données > Ajouter > Web > Pixel Meta**.
+   Copiez l'**ID du Pixel** (une suite de chiffres).
+2. Dans le back-office : **Contenu > Pixel Meta**, collez l'ID, puis **Enregistrer**.
+   Le site envoie alors automatiquement : vue de page, vue d'un produit, ajout au panier, clic sur « Commander »,
+   contact WhatsApp/appel et formulaire envoyé.
+3. Dans **Commerce Manager > Catalogue > Sources de données > Ajouter des articles > Flux de données**,
+   choisissez « URL programmée » et collez l'URL du flux (back-office : **Produits > Copier l'URL du flux**),
+   par exemple `https://seddya.com/api/meta-catalogue.csv`. Mise à jour : tous les jours.
+
+**Pour chaque pub :**
+
+1. Back-office > **Produits** > ouvrez le produit > **Informations** : cochez **Mettre en pub Meta** > **Enregistrer**.
+   (Le produit doit être visible.)
+2. Dans la carte **Publicité Meta**, cliquez sur **Copier le lien pub**.
+3. Dans **Ads Manager**, créez une campagne (objectif « Ventes » ou « Trafic »), et collez ce lien comme
+   **URL du site web** de la publicité.
+4. Suivez les résultats dans le back-office : **Ventes > Venues de Meta** (nombre de commandes et chiffre d'affaires),
+   et la provenance « meta/paid/… » sur chaque commande.

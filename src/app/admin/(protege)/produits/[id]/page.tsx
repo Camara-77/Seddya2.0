@@ -6,6 +6,7 @@ import { Carte, Champ, Chargement, PageAdmin } from "@/components/admin/Champs";
 import { ChampsProduit } from "@/components/admin/ChampsProduit";
 import { ChampsVariante } from "@/components/admin/ChampsVariante";
 import { Photo } from "@/components/Photo";
+import { BoutonCopier } from "@/components/admin/BoutonCopier";
 import {
   ajouterVariante,
   changerVisibilite,
@@ -44,6 +45,22 @@ async function Edition({ params }: { params: Promise<{ id: string }> }) {
             {produit.visible ? "Masquer le produit" : "Rendre visible"}
           </BoutonEnvoi>
         </Formulaire>
+      </Carte>
+
+      <Carte titre="Publicité Meta">
+        <p className="text-sm text-encre-douce">
+          {produit.pub_meta
+            ? produit.visible
+              ? "Ce produit est dans le catalogue Meta."
+              : "Coché pour Meta, mais masqué : il entrera dans le catalogue une fois visible."
+            : "Cochez « Mettre en pub Meta » dans Informations pour l’ajouter au catalogue Meta."}
+        </p>
+        <div>
+          <BoutonCopier
+            chemin={`/produit/${produit.slug}?utm_source=meta&utm_medium=paid&utm_campaign=${produit.slug}`}
+            libelle="Copier le lien pub"
+          />
+        </div>
       </Carte>
 
       <Carte titre={`Photos (${photos.length}/4)`}>

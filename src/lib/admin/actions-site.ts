@@ -11,7 +11,7 @@ async function lireValeur(supabase: Awaited<ReturnType<typeof clientAdmin>>, cle
   return (data?.valeur as Valeur | undefined) ?? {};
 }
 
-const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp"] as const;
+const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta"] as const;
 type Section = (typeof SECTIONS)[number];
 
 export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -55,6 +55,12 @@ export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<E
       case "mentions_legales":
         valeur = { texte: texte(fd, "texte", 20000) };
         break;
+      case "meta": {
+        const pixelId = texte(fd, "pixel_id", 30).replace(/\s/g, "");
+        if (pixelId && !/^\d{5,20}$/.test(pixelId)) return echec("L’ID Pixel Meta ne contient que des chiffres (15 ou 16 en général).");
+        valeur = { pixel_id: pixelId };
+        break;
+      }
       case "whatsapp": {
         const numero = texte(fd, "numero", 30).replace(/[^\d+]/g, "");
         if (numero && numero.replace(/\D/g, "").length < 8) return echec("Numéro trop court : indiquez-le avec l’indicatif (ex. 221 77 123 45 67).");

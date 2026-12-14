@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconeRetour } from "@/components/Icones";
 import { ajouterAuPanier } from "@/lib/client/panier";
+import { suivre } from "@/lib/client/meta";
 import { teinte } from "@/lib/couleurs";
 import type { Produit, Variante } from "@/lib/donnees/types";
 import { formaterPrix, libelleVariante } from "@/lib/format";
@@ -34,6 +35,26 @@ export function FicheProduit({ produit }: { produit: Produit }) {
 
   const epuise = !variante || variante.stock <= 0;
 
+  // Meta : consultation de la fiche (une fois par produit).
+  useEffect(() => {
+    const v = produit.variantes[0];
+    suivre("ViewContent", {
+      content_ids: [produit.slug],
+      content_name: produit.nom,
+      content_type: "product",
+      value: v?.prixFcfa ?? 0,
+      currency: "XOF",
+    });
+  }, [produit.slug, produit.nom, produit.variantes]);
+
+  const evenementPanier = () => ({
+    content_ids: [produit.slug],
+    content_name: produit.nom,
+    content_type: "product",
+    value: variante?.prixFcfa ?? 0,
+    currency: "XOF",
+  });
+
   function ajouter() {
     if (!variante || epuise) return false;
     ajouterAuPanier({
@@ -44,6 +65,7 @@ export function FicheProduit({ produit }: { produit: Produit }) {
       prixFcfa: variante.prixFcfa,
       image: produit.images[0]?.url ?? null,
     });
+    suivre("AddToCart", evenementPanier());
     return true;
   }
 
@@ -141,7 +163,10 @@ export function FicheProduit({ produit }: { produit: Produit }) {
             type="button"
             disabled={epuise}
             onClick={() => {
-              if (ajouter()) router.push("/panier");
+              if (ajouter()) {
+                suivre("InitiateCheckout", { ...evenementPanier(), num_items: 1 });
+                router.push("/panier");
+              }
             }}
             className="flex-1 whitespace-nowrap rounded-full bg-cuivre px-3 font-semibold text-sur-cuivre hover:bg-cuivre-fonce disabled:opacity-50"
           >
