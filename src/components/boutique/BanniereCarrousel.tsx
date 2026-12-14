@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Photo } from "@/components/Photo";
-import { IcFleche, IcRetour } from "@/components/Pictos";
+import { IcFleche } from "@/components/Pictos";
 import type { SlideBanniere } from "@/lib/donnees/types";
 
 const DELAI = 5500;
@@ -26,21 +26,12 @@ function BoutonSlide({ slide }: { slide: SlideBanniere }) {
   );
 }
 
-function IcPause({ lecture }: { lecture: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-      {lecture ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
-    </svg>
-  );
-}
-
-// Bannière en carrousel : défilement au doigt (scroll-snap, sans bibliothèque), points et flèches en verre,
-// défilement automatique en pause au survol, au toucher, au focus, et coupé si « moins d'animations » ou mode allégé.
+// Bannière en carrousel : seulement les slides et de petits points discrets ; défilement au doigt (scroll-snap).
+// Défilement automatique en pause au survol, au toucher, au focus, et coupé si « moins d'animations » ou mode allégé.
 export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
   const piste = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [survol, setSurvol] = useState(false);
-  const [pauseManuelle, setPauseManuelle] = useState(false);
   const [autoPossible, setAutoPossible] = useState(false);
   const total = slides.length;
 
@@ -60,7 +51,7 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
     el.scrollTo({ left: cible * el.clientWidth, behavior: doux ? "smooth" : "auto" });
   }, [total]);
 
-  const enLecture = autoPossible && !survol && !pauseManuelle;
+  const enLecture = autoPossible && !survol;
   useEffect(() => {
     if (!enLecture) return;
     const t = window.setInterval(() => {
@@ -145,24 +136,6 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
                 </button>
               ))}
             </div>
-            {autoPossible && (
-              <button
-                type="button"
-                onClick={() => setPauseManuelle((p) => !p)}
-                aria-label={pauseManuelle ? "Relancer le défilement" : "Mettre en pause le défilement"}
-                className="verre-sombre flex size-11 items-center justify-center rounded-full"
-              >
-                <IcPause lecture={pauseManuelle} />
-              </button>
-            )}
-          </div>
-          <div className="absolute bottom-3 right-[calc(50%+1.5rem)] hidden gap-2 md:right-[calc(47%+1.5rem)] md:flex">
-            <button type="button" onClick={() => aller(index - 1)} aria-label="Diapositive précédente" className="verre-sombre anime flex size-11 items-center justify-center rounded-full hover:bg-encre/60">
-              <IcRetour className="size-5" />
-            </button>
-            <button type="button" onClick={() => aller(index + 1)} aria-label="Diapositive suivante" className="verre-sombre anime flex size-11 items-center justify-center rounded-full hover:bg-encre/60">
-              <IcRetour className="size-5 rotate-180" />
-            </button>
           </div>
         </>
       )}
