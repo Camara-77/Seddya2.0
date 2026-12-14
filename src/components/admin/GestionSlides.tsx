@@ -43,7 +43,7 @@ export function GestionSlides({ slides }: { slides: SlideAdmin[] }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-encre-douce" role="status">
         {slides.length} slide{slides.length > 1 ? "s" : ""} sur {SLIDES_MAX} · {actives} active{actives > 1 ? "s" : ""}.
-        {actives === 0 && " Sans slide active, l’ancienne bannière simple est affichée."}
+        {actives === 0 && " Sans slide active, une bannière par défaut est affichée sur la boutique."}
       </p>
 
       <ol className="flex flex-col gap-3">

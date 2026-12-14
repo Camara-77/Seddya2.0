@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
-import { categoriesDemo, contenuDemo, produitsDemo, textesParDefaut } from "./demo";
+import { categoriesDemo, contenuDemo, produitsDemo, slideParDefaut, textesParDefaut } from "./demo";
 import type { Categorie, ContenuSite, NumeroContact, Produit, SlideBanniere } from "./types";
 import { RESEAUX, emailValide, lienSlideValide, urlReseauValide, type LienReseau } from "@/lib/reseaux/reseaux";
 
@@ -163,7 +163,7 @@ async function lireContenuBase(): Promise<ContenuSite> {
       ? slidesBase
       : ancienneBanniere.titre || ancienneBanniere.imageUrl
         ? [{ id: "banniere", imageUrl: ancienneBanniere.imageUrl, titre: ancienneBanniere.titre, sousTitre: ancienneBanniere.texte, bouton: "", lien: null }]
-        : [];
+        : [slideParDefaut];
   return {
     logo: { url: texteOuNull(logo.url), alt: texte(logo.alt, "Seddya") },
     banniere: ancienneBanniere,

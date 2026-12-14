@@ -7,6 +7,16 @@ export const textesParDefaut: TextesPages = {
   confirmation: "Nous vous appelons très vite pour confirmer la livraison et le paiement.",
 };
 
+// Bannière affichée tant qu'aucune slide n'est ajoutée dans le back-office (l'accueil n'est jamais vide).
+export const slideParDefaut = {
+  id: "defaut",
+  imageUrl: "/demo/banniere.svg",
+  titre: "Le chaud reste chaud, le frais reste frais",
+  sousTitre: "Thermos, bouteilles et tasses isothermes livrés à Dakar.",
+  bouton: "Voir le catalogue",
+  lien: "/catalogue",
+};
+
 // Jeu de démonstration utilisé tant que Supabase n'est pas configuré (.env.local absent).
 
 export const categoriesDemo: Categorie[] = [
