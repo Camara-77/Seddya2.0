@@ -98,6 +98,38 @@ export const contenuDemo: ContenuSite = {
     texte: "Thermos, bouteilles et tasses isothermes livrés à Dakar.",
     imageUrl: "/demo/banniere.svg",
   },
+  slides: [
+    {
+      id: "s-1",
+      imageUrl: "/demo/banniere.svg",
+      titre: "Le chaud reste chaud, le frais reste frais",
+      sousTitre: "Thermos, bouteilles et tasses isothermes livrés à Dakar.",
+      bouton: "Voir le catalogue",
+      lien: "/catalogue",
+    },
+    {
+      id: "s-2",
+      imageUrl: "/demo/azim-1.svg",
+      titre: "Thermos Azim 2 L",
+      sousTitre: "Thé et café chauds jusqu’à 24 heures.",
+      bouton: "Découvrir",
+      lien: "/produit/thermos-azim-2l",
+    },
+    {
+      id: "s-3",
+      imageUrl: "/demo/cuivre-1.svg",
+      titre: "Bouteilles isothermes",
+      sousTitre: "De l’eau fraîche toute la journée.",
+      bouton: "Voir les bouteilles",
+      lien: "/catalogue?categorie=bouteilles",
+    },
+  ],
+  reseaux: [
+    { id: "facebook", nom: "Facebook", url: "https://www.facebook.com/" },
+    { id: "instagram", nom: "Instagram", url: "https://www.instagram.com/" },
+    { id: "tiktok", nom: "TikTok", url: "https://www.tiktok.com/" },
+  ],
+  email: "contact@exemple.com",
   // Vide en démo : le lien wa.me laisse alors choisir le contact.
   whatsapp: { numero: "" },
   footer: { texte: "Seddya — Dakar" },

@@ -3,6 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { clientAdmin } from "./garde";
 import { telephoneSenegalValide } from "@/lib/commande/validation";
+import { RESEAUX, emailValide, urlReseauValide } from "@/lib/reseaux/reseaux";
 import { echec, envoyerImage, executer, fichierImage, reussite, texte, type EtatAction } from "./outils";
 
 type Valeur = Record<string, unknown>;
@@ -12,7 +13,7 @@ async function lireValeur(supabase: Awaited<ReturnType<typeof clientAdmin>>, cle
   return (data?.valeur as Valeur | undefined) ?? {};
 }
 
-const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta", "telephones"] as const;
+const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta", "telephones", "reseaux", "contact"] as const;
 type Section = (typeof SECTIONS)[number];
 
 export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -85,6 +86,23 @@ export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<E
         // Garde l'ancienne clé « whatsapp » alignée (commandes WhatsApp).
         const { error: e } = await supabase.from("site_content").upsert({ cle: "whatsapp", valeur: { numero: principal.numero } });
         if (e) return echec("Enregistrement impossible.");
+        break;
+      }
+      case "reseaux": {
+        valeur = {};
+        for (const r of RESEAUX) {
+          const brut = texte(fd, r.id, 300);
+          if (!brut) continue;
+          const url = urlReseauValide(r.id, brut);
+          if (!url) return echec(`Adresse ${r.nom} invalide : elle doit commencer par https:// et être sur ${r.domaines[0]}.`);
+          valeur[r.id] = url;
+        }
+        break;
+      }
+      case "contact": {
+        const email = texte(fd, "email", 254).toLowerCase();
+        if (email && !emailValide(email)) return echec("Adresse e-mail invalide (ex. contact@seddya.com).");
+        valeur = { ...actuelle, email };
         break;
       }
       case "whatsapp": {

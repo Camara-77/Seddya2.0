@@ -55,7 +55,12 @@ export function EnTeteBoutiqueVue({ logo, categories, chemin = "", categorie = n
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-0.5 md:ml-0">
-          <Link href="/catalogue?recherche=1#recherche" aria-label="Rechercher un produit" className={icone}>
+          <form role="search" action="/catalogue" className="champ-recherche mr-1 hidden w-60 pl-3.5 pr-1 xl:flex">
+            <IcRecherche className="size-5 text-encre" />
+            <label htmlFor="recherche-entete" className="sr-only">Rechercher un produit</label>
+            <input id="recherche-entete" name="q" type="search" placeholder="Rechercher…" enterKeyHint="search" maxLength={60} />
+          </form>
+          <Link href="/catalogue?recherche=1#recherche" aria-label="Rechercher un produit" className={`${icone} xl:hidden`}>
             <IcRecherche className="size-[22px]" />
           </Link>
           <Link href="/favoris" aria-label="Favoris" aria-current={chemin === "/favoris" ? "page" : undefined} className={`${icone} hidden md:flex`}>

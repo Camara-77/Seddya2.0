@@ -171,3 +171,25 @@ export async function messagesAdmin(statut: StatutMessage | null): Promise<Messa
   }
   return data as MessageAdmin[];
 }
+
+export type SlideAdmin = {
+  id: string;
+  ordre: number;
+  actif: boolean;
+  image_url: string | null;
+  titre: string;
+  sous_titre: string;
+  bouton: string;
+  lien: string | null;
+};
+
+// Toutes les slides (actives ou non) ; null si la table n'existe pas encore (maj-0006 non appliquée).
+export async function listerSlidesAdmin(): Promise<SlideAdmin[] | null> {
+  const supabase = await clientAdmin();
+  const { data, error } = await supabase
+    .from("banner_slides")
+    .select("id, ordre, actif, image_url, titre, sous_titre, bouton, lien")
+    .order("ordre")
+    .order("created_at");
+  return error ? null : (data as SlideAdmin[]);
+}

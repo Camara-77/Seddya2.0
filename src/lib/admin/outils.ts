@@ -28,14 +28,22 @@ export function entier(fd: FormData, cle: string): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-export function slugifier(valeur: string): string {
-  return valeur
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
+export { slugifier } from "@/lib/slug";
+
+type TableSlug = "products" | "categories";
+
+// Adresse libre : « base », sinon « base-2 », « base-3 »… (en ignorant la ligne « exclure » lors d'une modification).
+export async function slugLibre(supabase: ClientAdmin, table: TableSlug, base: string, exclure?: string): Promise<string> {
+  const racine = base.slice(0, 74).replace(/-+$/g, "") || "page";
+  const { data, error } = await supabase.from(table).select("id, slug").like("slug", `${racine}%`);
+  if (error) throw error;
+  const pris = new Set((data ?? []).filter((l) => l.id !== exclure).map((l) => l.slug as string));
+  if (!pris.has(racine)) return racine;
+  for (let n = 2; n < 1000; n++) {
+    const candidat = `${racine}-${n}`;
+    if (!pris.has(candidat)) return candidat;
+  }
+  return `${racine}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
 // Formats acceptés : JPEG, PNG, WebP (pas de SVG, qui peut contenir du script).

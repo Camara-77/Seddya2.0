@@ -30,9 +30,26 @@ export type Produit = {
   variantes: Variante[];
 };
 
+import type { LienReseau } from "@/lib/reseaux/reseaux";
+
+export type SlideBanniere = {
+  id: string;
+  imageUrl: string | null;
+  titre: string;
+  sousTitre: string;
+  bouton: string;
+  lien: string | null;
+};
+
 export type ContenuSite = {
   logo: { url: string | null; alt: string };
   banniere: { titre: string; texte: string; imageUrl: string | null };
+  /** Slides actives de la bannière, dans l'ordre (1 à 10). */
+  slides: SlideBanniere[];
+  /** Réseaux sociaux renseignés, dans l'ordre de RESEAUX. */
+  reseaux: LienReseau[];
+  /** E-mail de la boutique (vide si non renseigné). */
+  email: string;
   whatsapp: { numero: string };
   footer: { texte: string };
   mentionsLegales: { texte: string };

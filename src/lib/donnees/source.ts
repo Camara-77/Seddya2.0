@@ -1,7 +1,8 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
 import { categoriesDemo, contenuDemo, produitsDemo, textesParDefaut } from "./demo";
-import type { Categorie, ContenuSite, NumeroContact, Produit } from "./types";
+import type { Categorie, ContenuSite, NumeroContact, Produit, SlideBanniere } from "./types";
+import { RESEAUX, emailValide, lienSlideValide, urlReseauValide, type LienReseau } from "@/lib/reseaux/reseaux";
 
 // Lecture des données de la boutique : Supabase si configuré, sinon jeu de démonstration.
 // Si Supabase est configuré mais ne répond pas (tables pas encore créées, réseau…),
@@ -98,13 +99,34 @@ type Valeur = Record<string, unknown>;
 const texte = (v: unknown, defaut = ""): string => (typeof v === "string" ? v : defaut);
 const texteOuNull = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+type LigneSlide = { id: string; image_url: string | null; titre: string; sous_titre: string; bouton: string; lien: string | null };
+
+// Slides actives ; null si la table n'existe pas encore (maj-0006 pas appliquée).
+async function lireSlides(): Promise<SlideBanniere[] | null> {
+  const { data, error } = await createPublicClient()
+    .from("banner_slides")
+    .select("id, image_url, titre, sous_titre, bouton, lien")
+    .eq("actif", true)
+    .order("ordre")
+    .limit(10);
+  if (error) return null;
+  return (data as LigneSlide[]).map((l) => ({
+    id: l.id,
+    imageUrl: l.image_url,
+    titre: l.titre,
+    sousTitre: l.sous_titre,
+    bouton: l.bouton,
+    lien: l.lien ? lienSlideValide(l.lien) : null,
+  }));
+}
+
 async function lireContenuBase(): Promise<ContenuSite> {
   "use cache";
   cacheTag("contenu");
   cacheLife("hours");
   if (!supabaseConfigure()) return contenuDemo;
 
-  const { data, error } = await createPublicClient().from("site_content").select("cle, valeur");
+  const [{ data, error }, slidesBase] = await Promise.all([createPublicClient().from("site_content").select("cle, valeur"), lireSlides()]);
   if (error) throw new Error(`Lecture du contenu impossible : ${error.message}`);
   const parCle = new Map<string, Valeur>(data.map((l) => [l.cle as string, (l.valeur ?? {}) as Valeur]));
   const logo = parCle.get("logo") ?? {};
@@ -124,13 +146,30 @@ async function lireContenuBase(): Promise<ContenuSite> {
   const telephones = [lireNumero("principal"), lireNumero("secondaire")].filter((n): n is NumeroContact => n !== null);
   const numeroCommandes = telephones.find((n) => n.role === "principal")?.numero ?? texte(whatsapp.numero);
   const pixelId = texte(meta.pixel_id);
+  const reseauxBruts = parCle.get("reseaux") ?? {};
+  const reseaux = RESEAUX.flatMap((r): LienReseau[] => {
+    const url = urlReseauValide(r.id, texte(reseauxBruts[r.id]));
+    return url ? [{ id: r.id, nom: r.nom, url }] : [];
+  });
+  const email = texte((parCle.get("contact") ?? {}).email).trim();
+  const ancienneBanniere = {
+    titre: texte(banniere.titre),
+    texte: texte(banniere.texte),
+    imageUrl: texteOuNull(banniere.image_url),
+  };
+  // Sans slide active (ou avant maj-0006), l'ancienne bannière unique sert de slide.
+  const slides: SlideBanniere[] =
+    slidesBase && slidesBase.length > 0
+      ? slidesBase
+      : ancienneBanniere.titre || ancienneBanniere.imageUrl
+        ? [{ id: "banniere", imageUrl: ancienneBanniere.imageUrl, titre: ancienneBanniere.titre, sousTitre: ancienneBanniere.texte, bouton: "", lien: null }]
+        : [];
   return {
     logo: { url: texteOuNull(logo.url), alt: texte(logo.alt, "Seddya") },
-    banniere: {
-      titre: texte(banniere.titre),
-      texte: texte(banniere.texte),
-      imageUrl: texteOuNull(banniere.image_url),
-    },
+    banniere: ancienneBanniere,
+    slides,
+    reseaux,
+    email: emailValide(email) ? email : "",
     whatsapp: { numero: numeroCommandes },
     footer: { texte: texte(footer.texte) },
     mentionsLegales: { texte: texte(mentions.texte) },

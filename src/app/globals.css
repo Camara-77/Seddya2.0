@@ -19,6 +19,9 @@
   --seddya-gris: #6b6e73;
   --seddya-gris-doux: #ecebe9;
   --seddya-cuivre-doux: #f6e3d9;
+  /* Pied de page sombre : encre adoucie, cuivre clair pour le survol (contraste ≥ 4.5:1). */
+  --seddya-pied: #1c1d1f;
+  --seddya-cuivre-clair: #e8956a;
 
   --seddya-rayon: 12px;
   --seddya-rayon-champ: 14px;
@@ -68,6 +71,8 @@ html.lite {
   --color-gris: var(--seddya-gris);
   --color-gris-doux: var(--seddya-gris-doux);
   --color-cuivre-doux: var(--seddya-cuivre-doux);
+  --color-pied: var(--seddya-pied);
+  --color-cuivre-clair: var(--seddya-cuivre-clair);
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --radius-seddya: var(--seddya-rayon);
@@ -177,6 +182,43 @@ html {
     background: transparent;
     color: inherit;
     outline: none;
+  }
+}
+
+/* Barre de recherche nette : bordure 1,5 px contrastée (≥ 3:1), fond blanc, anneau cuivre au focus. */
+@utility champ-recherche {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--seddya-gris);
+  background: var(--seddya-surface);
+  color: var(--seddya-encre);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover {
+    border-color: var(--seddya-encre-douce);
+  }
+  &:focus-within {
+    border-color: var(--seddya-cuivre);
+    outline: 2px solid var(--seddya-cuivre);
+    outline-offset: 2px;
+  }
+  & input {
+    min-height: 2.75rem;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    outline: none;
+  }
+  & input::placeholder {
+    color: var(--seddya-encre-douce);
+    opacity: 1;
+  }
+  & input::-webkit-search-cancel-button {
+    cursor: pointer;
   }
 }
 

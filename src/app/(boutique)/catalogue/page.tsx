@@ -25,8 +25,8 @@ async function ListeFiltree({ searchParams }: { searchParams: Promise<Params> })
 
   return (
     <>
-      <form role="search" action="/catalogue" className="champ-cadre neo-creux gap-2 rounded-full border-transparent pl-4 pr-1">
-        <IcRecherche className="size-5 text-encre-douce" />
+      <form role="search" action="/catalogue" className="champ-recherche pl-4 pr-1">
+        <IcRecherche className="size-5 text-encre" />
         <label htmlFor="recherche" className="sr-only">Rechercher un produit</label>
         <input
           id="recherche"
@@ -37,7 +37,6 @@ async function ListeFiltree({ searchParams }: { searchParams: Promise<Params> })
           placeholder="Thermos, bouteille, tasse…"
           enterKeyHint="search"
           maxLength={60}
-          className="placeholder:text-encre-douce/70"
         />
         {slug && <input type="hidden" name="categorie" value={slug} />}
         <button type="submit" className="anime shrink-0 rounded-full bg-encre px-5 text-sm font-semibold text-sur-cuivre hover:bg-cuivre">

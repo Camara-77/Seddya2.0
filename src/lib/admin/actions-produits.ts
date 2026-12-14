@@ -13,6 +13,7 @@ import {
   fichierImage,
   reussite,
   slugifier,
+  slugLibre,
   texte,
   type EtatAction,
 } from "./outils";
@@ -20,11 +21,13 @@ import {
 const PHOTOS_MIN = 3;
 const PHOTOS_MAX = 4;
 
-function champsProduit(fd: FormData) {
+// Adresse de la page : celle saisie (nettoyée) ou, si vide, créée depuis le nom ; rendue unique (-2, -3…).
+async function champsProduit(supabase: ClientAdmin, fd: FormData, id?: string) {
   const nom = texte(fd, "nom", 120);
   if (!nom) throw new ErreurAdmin("Le nom est obligatoire.");
-  const slug = slugifier(texte(fd, "slug", 80) || nom);
-  if (!slug) throw new ErreurAdmin("Adresse (slug) invalide.");
+  const base = slugifier(texte(fd, "slug", 80) || nom);
+  if (!base) throw new ErreurAdmin("Le nom doit contenir au moins une lettre ou un chiffre.");
+  const slug = await slugLibre(supabase, "products", base, id);
   return {
     nom,
     slug,
@@ -36,7 +39,7 @@ function champsProduit(fd: FormData) {
 }
 
 function messageDoublon(code: string | undefined, defaut: string) {
-  return code === "23505" ? "Cette adresse (slug) est déjà utilisée par un autre produit." : defaut;
+  return code === "23505" ? "Cette adresse de page est déjà utilisée par un autre produit : réessayez." : defaut;
 }
 
 export async function creerProduit(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -45,7 +48,7 @@ export async function creerProduit(_: EtatAction, fd: FormData): Promise<EtatAct
     const supabase = await clientAdmin();
     const { data, error } = await supabase
       .from("products")
-      .insert({ ...champsProduit(fd), visible: false })
+      .insert({ ...(await champsProduit(supabase, fd)), visible: false })
       .select("id")
       .single();
     if (error) return echec(messageDoublon(error.code, "Création impossible."));
@@ -59,7 +62,8 @@ export async function creerProduit(_: EtatAction, fd: FormData): Promise<EtatAct
 export async function modifierProduit(_: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {
     const supabase = await clientAdmin();
-    const { error } = await supabase.from("products").update(champsProduit(fd)).eq("id", texte(fd, "id", 40));
+    const id = texte(fd, "id", 40);
+    const { error } = await supabase.from("products").update(await champsProduit(supabase, fd, id)).eq("id", id);
     if (error) return echec(messageDoublon(error.code, "Enregistrement impossible."));
     updateTag("catalogue");
     return reussite("Produit enregistré.");
@@ -243,7 +247,12 @@ export async function creerCategorie(_: EtatAction, fd: FormData): Promise<EtatA
     const nom = texte(fd, "nom", 60);
     if (!nom) return echec("Indiquez un nom de catégorie.");
     const { count } = await supabase.from("categories").select("id", { count: "exact", head: true });
-    const { error } = await supabase.from("categories").insert({ nom, slug: slugifier(nom), ordre: count ?? 0 });
+    const base = slugifier(nom);
+    if (!base) return echec("Le nom doit contenir au moins une lettre ou un chiffre.");
+    const { data: meme } = await supabase.from("categories").select("id").ilike("nom", nom.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+    if (meme) return echec("Cette catégorie existe déjà.");
+    const slug = await slugLibre(supabase, "categories", base);
+    const { error } = await supabase.from("categories").insert({ nom, slug, ordre: count ?? 0 });
     if (error) return echec(error.code === "23505" ? "Cette catégorie existe déjà." : "Création impossible.");
     updateTag("catalogue");
     return reussite("Catégorie ajoutée.");

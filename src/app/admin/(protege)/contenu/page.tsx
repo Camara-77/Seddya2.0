@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import { BoutonEnvoi, Formulaire } from "@/components/admin/Formulaire";
 import { Carte, Champ, Chargement, DeposerImage, Interrupteur, PageAdmin, Zone } from "@/components/admin/Champs";
 import { ImportLogo } from "@/components/admin/ImportLogo";
-import { IcCible, IcContenu, IcImage, IcMagasin, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
+import { GestionSlides } from "@/components/admin/GestionSlides";
+import { FormulaireEmail, FormulaireReseaux } from "@/components/admin/FormulaireReseaux";
+import { listerSlidesAdmin } from "@/lib/admin/lecture";
+import { IcCible, IcContenu, IcEmail, IcImage, IcLien, IcMagasin, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
 import { enregistrerContenu } from "@/lib/admin/actions-site";
 import { lireContenu } from "@/lib/donnees/source";
 import type { NumeroContact } from "@/lib/donnees/types";
@@ -42,7 +45,7 @@ function BlocNumero({ role, n, titre, aide }: { role: NumeroContact["role"]; n?:
 
 async function Contenu() {
   await connection();
-  const c = await lireContenu();
+  const [c, slides] = await Promise.all([lireContenu(), listerSlidesAdmin()]);
   const principal = c.telephones.find((t) => t.role === "principal");
   const secondaire = c.telephones.find((t) => t.role === "secondaire");
   return (
@@ -60,14 +63,31 @@ async function Contenu() {
         <ImportLogo url={c.logo.url} alt={c.logo.alt} />
       </Carte>
 
-      <Carte titre="Bannière de l’accueil" icone={<IcImage />}>
-        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
-          <input type="hidden" name="cle" value="banniere" />
-          <DeposerImage libelle="Image de la bannière" name="fichier" apercuActuel={c.banniere.imageUrl} aide="Laissez vide pour garder l’image actuelle. JPEG, PNG ou WebP · 5 Mo max." />
-          <Champ libelle="Titre" icone={<IcTexte />} name="titre" defaultValue={c.banniere.titre} maxLength={160} compteur />
-          <Champ libelle="Sous-titre" icone={<IcTexte />} name="texte" defaultValue={c.banniere.texte} maxLength={300} compteur />
-          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer la bannière</BoutonEnvoi>
-        </Formulaire>
+      <Carte titre="Bannière de l’accueil" icone={<IcImage />} description="Carrousel de 1 à 10 slides : photo, titre, sous-titre et bouton.">
+        {slides ? (
+          <GestionSlides slides={slides} />
+        ) : (
+          <p className="rounded-seddya bg-cuivre-doux p-3 text-sm font-medium text-cuivre">
+            Pour gérer plusieurs slides, appliquez d’abord la mise à jour supabase/maj-0006.sql dans Supabase (SQL Editor, puis Run).
+          </p>
+        )}
+        {!slides && (
+          <Formulaire action={enregistrerContenu} className="mt-4 flex flex-col gap-4">
+            <input type="hidden" name="cle" value="banniere" />
+            <DeposerImage libelle="Image de la bannière" name="fichier" apercuActuel={c.banniere.imageUrl} aide="Laissez vide pour garder l’image actuelle. JPEG, PNG ou WebP · 5 Mo max." />
+            <Champ libelle="Titre" icone={<IcTexte />} name="titre" defaultValue={c.banniere.titre} maxLength={160} compteur />
+            <Champ libelle="Sous-titre" icone={<IcTexte />} name="texte" defaultValue={c.banniere.texte} maxLength={300} compteur />
+            <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer la bannière</BoutonEnvoi>
+          </Formulaire>
+        )}
+      </Carte>
+
+      <Carte titre="Réseaux sociaux" icone={<IcLien />} description="Logos affichés dans le pied de page de la boutique.">
+        <FormulaireReseaux reseaux={c.reseaux} />
+      </Carte>
+
+      <Carte titre="E-mail de la boutique" icone={<IcEmail />}>
+        <FormulaireEmail email={c.email} />
       </Carte>
 
       <Carte titre="Pixel Meta" icone={<IcCible />} description="Mesure les visites et commandes venues des pubs Facebook / Instagram.">
