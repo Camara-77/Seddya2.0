@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
+/* Jetons de design Seddya : toute couleur ou police passe par ces variables. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --seddya-cuivre: #a8390a;
+  --seddya-cuivre-fonce: #8a2e07;
+  --seddya-encre: #141516;
+  --seddya-encre-douce: #4a4c4f;
+  --seddya-fond: #ffffff;
+  --seddya-fond-doux: #f6f4f2;
+  --seddya-bordure: #e4e0dc;
+  --seddya-sur-cuivre: #ffffff;
+
+  --seddya-rayon: 12px;
+  --seddya-tactile: 44px; /* zone tactile minimale */
+  --seddya-texte-min: 13px; /* aucune taille de texte en dessous */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cuivre: var(--seddya-cuivre);
+  --color-cuivre-fonce: var(--seddya-cuivre-fonce);
+  --color-encre: var(--seddya-encre);
+  --color-encre-douce: var(--seddya-encre-douce);
+  --color-fond: var(--seddya-fond);
+  --color-fond-doux: var(--seddya-fond-doux);
+  --color-bordure: var(--seddya-bordure);
+  --color-sur-cuivre: var(--seddya-sur-cuivre);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --radius-seddya: var(--seddya-rayon);
+  --spacing-tactile: var(--seddya-tactile);
+
+  /* Échelle de texte : la plus petite taille vaut 13 px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+
+  /* Pas d'ombre portée : seuls les reflets inset sont permis. */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+  --drop-shadow-xs: none;
+  --drop-shadow-sm: none;
+  --drop-shadow-md: none;
+  --drop-shadow-lg: none;
+  --drop-shadow-xl: none;
+  --drop-shadow-2xl: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--seddya-fond);
+  color: var(--seddya-encre);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Zones tactiles de 44 px minimum. */
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  min-height: var(--seddya-tactile);
+}
+button,
+[role="button"] {
+  min-width: var(--seddya-tactile);
+}
+
+:focus-visible {
+  outline: 2px solid var(--seddya-cuivre);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

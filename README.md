@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Seddya 2.0
 
-## Getting Started
+Boutique Seddya (Dakar) et son back-office : une seule application Next.js (App Router, TypeScript, Tailwind) avec Supabase.
 
-First, run the development server:
+## Démarrer
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `npm install`
+2. Copier `.env.example` en `.env.local` et renseigner l'URL et la clé anon du projet Supabase.
+3. Appliquer `supabase/migrations/0001_init.sql` (éditeur SQL de Supabase ou `supabase db push`).
+4. Créer un utilisateur dans Supabase Auth, puis l'ajouter comme admin :
+   `insert into public.admins (user_id) values ('<uuid de l''utilisateur>');`
+5. `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Routes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/`, `/catalogue`, `/produit/[slug]`, `/favoris`, `/panier` : boutique
+- `/admin` : back-office (connexion sur `/admin/connexion`, accès vérifié dans la table `admins`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Données
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Prix en FCFA entiers, portés par les variantes.
+- Commandes publiques via la fonction `creer_commande()` : prix et total recalculés en base.
+- Tout le contenu affiché (logo, bannière, textes, footer, mentions légales, numéro WhatsApp) est dans `site_content` ; les fichiers vont dans le bucket public `site`.
