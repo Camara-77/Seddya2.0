@@ -8,6 +8,7 @@ import { passerCommande, type ResultatCommande } from "@/lib/commande/actions";
 import { chiffres } from "@/lib/commande/whatsapp";
 import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
 import { formaterPrix } from "@/lib/format";
+import { QUANTITE_MAX } from "@/lib/commande/validation";
 import type { TextesPages } from "@/lib/donnees/types";
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
@@ -45,6 +46,7 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
         nom: String(data.get("nom") ?? ""),
         telephone: String(data.get("telephone") ?? ""),
         adresse: String(data.get("adresse") ?? ""),
+        piege: String(data.get("site_web") ?? ""),
       });
       if (!r.ok) return setErreur(r.erreur);
       viderPanier();
@@ -135,10 +137,17 @@ export function Panier({ numeroTelephone, textes }: { numeroTelephone: string; t
       </div>
 
       {formulaire && (
-        <form onSubmit={envoyerFormulaire} className="flex flex-col gap-4 rounded-seddya bg-surface p-4">
-          <Champ nom="nom" libelle="Nom" autoComplete="name" requis />
-          <Champ nom="telephone" libelle="Téléphone" type="tel" autoComplete="tel" requis />
-          <Champ nom="adresse" libelle="Adresse de livraison" autoComplete="street-address" />
+        <form onSubmit={envoyerFormulaire} className="relative flex flex-col gap-4 rounded-seddya bg-surface p-4">
+          <Champ nom="nom" libelle="Nom" autoComplete="name" requis min={2} max={80} />
+          <Champ nom="telephone" libelle="Téléphone (ex. 77 123 45 67)" type="tel" autoComplete="tel" requis min={9} max={20} />
+          <Champ nom="adresse" libelle="Adresse de livraison" autoComplete="street-address" requis min={5} max={300} />
+          {/* Champ piège : invisible pour les personnes, rempli par les robots. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label>
+              Site web
+              <input name="site_web" type="text" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
           <button type="submit" disabled={enCours} className="rounded-full bg-encre px-6 font-semibold text-sur-cuivre disabled:opacity-60">
             {enCours ? "Envoi…" : "Envoyer ma commande"}
           </button>
@@ -163,7 +172,7 @@ function LigneArticle({ ligne }: { ligne: LignePanier }) {
               −
             </button>
             <span className="min-w-6 text-center font-medium" aria-live="polite">{ligne.quantite}</span>
-            <button type="button" onClick={() => changerQuantite(ligne.variantId, ligne.quantite + 1)} aria-label={`Ajouter un ${ligne.nom}`} className="text-lg">
+            <button type="button" onClick={() => changerQuantite(ligne.variantId, ligne.quantite + 1)} aria-label={`Ajouter un ${ligne.nom}`} disabled={ligne.quantite >= QUANTITE_MAX} className="text-lg disabled:opacity-40">
               +
             </button>
           </div>
@@ -174,7 +183,7 @@ function LigneArticle({ ligne }: { ligne: LignePanier }) {
   );
 }
 
-function Champ(props: { nom: string; libelle: string; type?: string; autoComplete?: string; requis?: boolean }) {
+function Champ(props: { nom: string; libelle: string; type?: string; autoComplete?: string; requis?: boolean; min?: number; max?: number }) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-sm font-medium">{props.libelle}</span>
@@ -183,6 +192,8 @@ function Champ(props: { nom: string; libelle: string; type?: string; autoComplet
         type={props.type ?? "text"}
         autoComplete={props.autoComplete}
         required={props.requis}
+        minLength={props.min}
+        maxLength={props.max}
         className="rounded-seddya border border-bordure bg-fond px-3"
       />
     </label>

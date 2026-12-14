@@ -38,13 +38,22 @@ export function slugifier(valeur: string): string {
     .slice(0, 80);
 }
 
+// Formats acceptés : JPEG, PNG, WebP (pas de SVG, qui peut contenir du script).
 const TYPES_IMAGES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
-  "image/avif": "avif",
-  "image/svg+xml": "svg",
 };
+
+// Vérifie la signature binaire du fichier : le type annoncé par le navigateur ne suffit pas.
+function signatureValide(octets: Uint8Array, type: string): boolean {
+  const debut = (...o: number[]) => o.every((v, i) => octets[i] === v);
+  if (type === "image/jpeg") return debut(0xff, 0xd8, 0xff);
+  if (type === "image/png") return debut(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (type === "image/webp")
+    return debut(0x52, 0x49, 0x46, 0x46) && String.fromCharCode(...octets.slice(8, 12)) === "WEBP";
+  return false;
+}
 const TAILLE_MAX = 5 * 1024 * 1024;
 export const BUCKET = "site";
 
@@ -56,10 +65,13 @@ export function fichierImage(fd: FormData, cle: string): File | null {
 // Envoie une image dans le bucket public « site » et renvoie son URL publique.
 export async function envoyerImage(supabase: ClientAdmin, fichier: File, dossier: string) {
   const ext = TYPES_IMAGES[fichier.type];
-  if (!ext) throw new ErreurAdmin("Format accepté : JPEG, PNG, WebP, AVIF ou SVG.");
+  if (!ext) throw new ErreurAdmin("Format accepté : JPEG, PNG ou WebP.");
   if (fichier.size > TAILLE_MAX) throw new ErreurAdmin("Image trop lourde (5 Mo maximum).");
+  const octets = new Uint8Array(await fichier.arrayBuffer());
+  if (!signatureValide(octets, fichier.type)) throw new ErreurAdmin("Ce fichier n’est pas une image valide.");
+  // Nom de fichier généré : le nom d'origine n'est jamais utilisé.
   const chemin = `${dossier}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(chemin, fichier, {
+  const { error } = await supabase.storage.from(BUCKET).upload(chemin, octets, {
     contentType: fichier.type,
     cacheControl: "31536000",
   });

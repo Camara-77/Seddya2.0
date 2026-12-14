@@ -4,7 +4,10 @@ import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
 import { lireContenu, listerProduits } from "@/lib/donnees/source";
 import type { ArticleCommande } from "@/lib/donnees/types";
 import { formaterPrix, libelleVariante } from "@/lib/format";
+import { headers } from "next/headers";
 import { lienWhatsApp } from "./whatsapp";
+import { autoriser } from "./limite";
+import { LIGNES_MAX, LIMITES, QUANTITE_MAX, messagePublic, telephoneSenegalValide } from "./validation";
 
 export type DemandeCommande = {
   source: "whatsapp" | "formulaire";
@@ -12,6 +15,8 @@ export type DemandeCommande = {
   nom?: string;
   telephone?: string;
   adresse?: string;
+  /** Champ piège invisible : rempli uniquement par les robots. */
+  piege?: string;
 };
 
 export type ResultatCommande =
@@ -22,17 +27,32 @@ const nettoyer = (v: unknown, max: number) => (typeof v === "string" ? v.trim().
 
 export async function passerCommande(demande: DemandeCommande): Promise<ResultatCommande> {
   const source = demande.source === "formulaire" ? "formulaire" : "whatsapp";
-  const articles = (Array.isArray(demande.articles) ? demande.articles : [])
-    .slice(0, 50)
-    .filter((a) => typeof a?.variantId === "string" && Number.isInteger(a.quantite) && a.quantite > 0 && a.quantite <= 99);
-  if (articles.length === 0) return { ok: false, erreur: "Votre panier est vide." };
+  const brut = Array.isArray(demande.articles) ? demande.articles : [];
+  if (brut.length === 0) return { ok: false, erreur: "Votre panier est vide." };
+  if (brut.length > LIGNES_MAX) return { ok: false, erreur: "Trop d’articles différents dans le panier." };
+  const valides = brut.every(
+    (a) => typeof a?.variantId === "string" && a.variantId.length <= 64 && Number.isInteger(a.quantite) && a.quantite >= 1 && a.quantite <= QUANTITE_MAX,
+  );
+  if (!valides) return { ok: false, erreur: `Quantité invalide (1 à ${QUANTITE_MAX} par article).` };
+  const articles = brut.map((a) => ({ variantId: a.variantId, quantite: a.quantite }));
 
-  const nom = nettoyer(demande.nom, 120);
-  const telephone = nettoyer(demande.telephone, 30);
-  const adresse = nettoyer(demande.adresse, 300);
-  if (source === "formulaire" && (!nom || !telephone)) {
-    return { ok: false, erreur: "Indiquez votre nom et votre numéro de téléphone." };
+  const nom = nettoyer(demande.nom, LIMITES.nom[1]);
+  const telephone = nettoyer(demande.telephone, LIMITES.telephone[1]);
+  const adresse = nettoyer(demande.adresse, LIMITES.adresse[1]);
+  if (source === "formulaire") {
+    if (nom.length < LIMITES.nom[0]) return { ok: false, erreur: "Indiquez votre nom." };
+    if (!telephoneSenegalValide(telephone)) return { ok: false, erreur: "Numéro de téléphone sénégalais invalide (ex. 77 123 45 67)." };
+    if (adresse.length < LIMITES.adresse[0]) return { ok: false, erreur: "Indiquez votre adresse de livraison." };
   }
+
+  // Robot détecté : on répond comme si tout allait bien, sans rien enregistrer.
+  if (nettoyer(demande.piege, 200)) {
+    return { ok: true, reference: "OK", totalFcfa: 0, lienWhatsApp: null };
+  }
+
+  const entetes = await headers();
+  const ip = entetes.get("x-forwarded-for")?.split(",")[0]?.trim() || entetes.get("x-real-ip") || "inconnue";
+  if (!autoriser(ip)) return { ok: false, erreur: "Trop de commandes : réessayez dans quelques minutes." };
 
   // Prix relus côté serveur : on ne fait jamais confiance au prix envoyé par le navigateur.
   const produits = await listerProduits();
@@ -46,6 +66,8 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
   if (lignes.length !== articles.length) {
     return { ok: false, erreur: "Un article n’est plus disponible. Mettez votre panier à jour." };
   }
+  const epuise = lignes.find((l) => l.quantite > l.variante.stock);
+  if (epuise) return { ok: false, erreur: `Stock insuffisant pour ${epuise.produit.nom}.` };
   const totalFcfa = lignes.reduce((s, l) => s + l.variante.prixFcfa * l.quantite, 0);
 
   let reference: string;
@@ -58,7 +80,8 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
       p_articles: articles.map((a) => ({ variant_id: a.variantId, quantite: a.quantite })),
     });
     if (error || typeof data !== "string") {
-      return { ok: false, erreur: "La commande n’a pas pu être enregistrée. Réessayez." };
+      const message = messagePublic(error?.message);
+      return { ok: false, erreur: message ? `${message}.` : "La commande n’a pas pu être enregistrée. Réessayez." };
     }
     reference = data.slice(0, 8).toUpperCase();
   } else {

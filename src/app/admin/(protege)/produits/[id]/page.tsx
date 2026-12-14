@@ -74,7 +74,7 @@ async function Edition({ params }: { params: Promise<{ id: string }> }) {
             <input type="hidden" name="product_id" value={produit.id} />
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium">Ajouter une photo (JPEG, PNG, WebP — 5 Mo max)</span>
-              <input type="file" name="fichier" accept="image/jpeg,image/png,image/webp,image/avif" required className="py-2" />
+              <input type="file" name="fichier" accept="image/jpeg,image/png,image/webp" required className="py-2" />
             </label>
             <Champ libelle="Description de la photo (accessibilité)" name="alt" maxLength={200} placeholder={produit.nom} />
             <BoutonEnvoi variante="secondaire">Envoyer la photo</BoutonEnvoi>

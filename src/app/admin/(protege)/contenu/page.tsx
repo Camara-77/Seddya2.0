@@ -6,7 +6,7 @@ import { Photo } from "@/components/Photo";
 import { enregistrerContenu } from "@/lib/admin/actions-site";
 import { lireContenu } from "@/lib/donnees/source";
 
-const FORMATS = "image/jpeg,image/png,image/webp,image/avif,image/svg+xml";
+const FORMATS = "image/jpeg,image/png,image/webp";
 
 async function Contenu() {
   await connection();
@@ -22,7 +22,7 @@ async function Contenu() {
         <Formulaire action={enregistrerContenu} className="flex flex-col gap-3">
           <input type="hidden" name="cle" value="logo" />
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Fichier du logo (PNG ou SVG conseillé)</span>
+            <span className="text-sm font-medium">Fichier du logo (PNG transparent conseillé, 5 Mo max)</span>
             <input type="file" name="fichier" accept={FORMATS} className="py-2" />
           </label>
           <Champ libelle="Nom affiché si le logo ne charge pas" name="alt" defaultValue={c.logo.alt} maxLength={80} />
