@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { NavBas, NavLaterale } from "@/components/admin/NavAdmin";
-import { Reception } from "@/components/admin/Reception";
+import { Reception, ReceptionDirect } from "@/components/admin/Reception";
 import { NonConfigure } from "@/components/admin/NonConfigure";
 import { BasePasPrete } from "@/components/admin/BasePasPrete";
 import { IcLien, IcSortie } from "@/components/admin/Icones";
@@ -41,11 +41,12 @@ export async function GardeAdmin({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex flex-1 bg-fond">
+      <ReceptionDirect compteurs={compteurs} />
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-bordure bg-surface p-4 md:flex">
         <Logo />
         <NavLaterale compteurs={compteurs} />
         <div className="mt-auto flex flex-col gap-1 border-t border-bordure pt-4">
-          <Reception compteurs={compteurs} />
+          <Reception />
           <a href="/" target="_blank" className="flex items-center gap-3 rounded-seddya px-3 text-sm text-encre-douce hover:bg-fond-doux">
             <IcLien className="size-4" /> Voir la boutique
           </a>
@@ -59,7 +60,7 @@ export async function GardeAdmin({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-bordure bg-surface px-4 md:hidden">
           <span className="mr-auto"><Logo /></span>
-          <Reception compteurs={compteurs} />
+          <Reception />
           <a href="/" target="_blank" aria-label="Voir la boutique" className="flex items-center justify-center px-2 text-encre-douce">
             <IcLien />
           </a>

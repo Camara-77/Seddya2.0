@@ -33,21 +33,37 @@ const permission = {
   },
 };
 
-// Réception en direct : Supabase Realtime sur les commandes et messages, sinon rafraîchissement toutes les 30 s.
-// À chaque hausse des compteurs : son discret + notification du navigateur (si autorisée).
-export function Reception({ compteurs }: { compteurs: Compteurs }) {
+// État partagé : un seul abonnement (ReceptionDirect), plusieurs indicateurs (Reception).
+let audio: AudioContext | null = null;
+let directActuel = false;
+const auditeurs = new Set<() => void>();
+const etatDirect = {
+  lire: () => directActuel,
+  abonner: (f: () => void) => {
+    auditeurs.add(f);
+    return () => {
+      auditeurs.delete(f);
+    };
+  },
+};
+function definirDirect(valeur: boolean) {
+  if (directActuel === valeur) return;
+  directActuel = valeur;
+  auditeurs.forEach((f) => f());
+}
+
+// Réception en direct, à monter UNE seule fois : Supabase Realtime sur les commandes et messages,
+// sinon rafraîchissement toutes les 30 s. À chaque hausse des compteurs : son discret + notification.
+export function ReceptionDirect({ compteurs }: { compteurs: Compteurs }) {
   const router = useRouter();
   const precedents = useRef(compteurs);
-  const audio = useRef<AudioContext | null>(null);
-  const [direct, setDirect] = useState(false);
-  const etatPermission = useSyncExternalStore(permission.abonner, permission.lire, () => "unsupported");
-  const [, forcer] = useState(0);
+  const direct = useSyncExternalStore(etatDirect.abonner, etatDirect.lire, () => false);
 
   // Le navigateur n'autorise le son qu'après un geste de l'utilisateur.
   useEffect(() => {
     const debloquer = () => {
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
+      audio ??= new AudioContext();
+      void audio.resume();
     };
     window.addEventListener("pointerdown", debloquer, { once: true });
     window.addEventListener("keydown", debloquer, { once: true });
@@ -64,7 +80,7 @@ export function Reception({ compteurs }: { compteurs: Compteurs }) {
     const nouvellesCommandes = compteurs.commandes - avant.commandes;
     const nouveauxMessages = compteurs.messages - avant.messages;
     if (nouvellesCommandes <= 0 && nouveauxMessages <= 0) return;
-    sonner(audio.current);
+    sonner(audio);
     if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
       const corps =
         nouvellesCommandes > 0
@@ -74,7 +90,7 @@ export function Reception({ compteurs }: { compteurs: Compteurs }) {
     }
   }, [compteurs]);
 
-  // Abonnement Realtime ; repli sur un rafraîchissement périodique.
+  // Abonnement Realtime (nom de canal unique à chaque montage) ; repli sur un rafraîchissement périodique.
   useEffect(() => {
     let client: ReturnType<typeof createClient> | null = null;
     try {
@@ -82,13 +98,15 @@ export function Reception({ compteurs }: { compteurs: Compteurs }) {
     } catch {
       client = null;
     }
+    if (!client) return;
     const canal = client
-      ?.channel("reception-admin")
+      .channel(`reception-admin-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, () => router.refresh())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, () => router.refresh())
-      .subscribe((etat) => setDirect(etat === "SUBSCRIBED"));
+      .subscribe((etat) => definirDirect(etat === "SUBSCRIBED"));
     return () => {
-      if (canal && client) void client.removeChannel(canal);
+      definirDirect(false);
+      void client.removeChannel(canal);
     };
   }, [router]);
 
@@ -99,6 +117,15 @@ export function Reception({ compteurs }: { compteurs: Compteurs }) {
     }, INTERVALLE);
     return () => window.clearInterval(minuterie);
   }, [direct, router]);
+
+  return null;
+}
+
+// Indicateur d'état (ou bouton pour activer les alertes) ; peut apparaître à plusieurs endroits.
+export function Reception() {
+  const direct = useSyncExternalStore(etatDirect.abonner, etatDirect.lire, () => false);
+  const etatPermission = useSyncExternalStore(permission.abonner, permission.lire, () => "unsupported");
+  const [, forcer] = useState(0);
 
   if (etatPermission !== "default") {
     return (
@@ -112,7 +139,7 @@ export function Reception({ compteurs }: { compteurs: Compteurs }) {
     <button
       type="button"
       onClick={async () => {
-        audio.current ??= new AudioContext();
+        audio ??= new AudioContext();
         await Notification.requestPermission();
         forcer((n) => n + 1);
       }}
