@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
-import { categoriesDemo, contenuDemo, produitsDemo, slideParDefaut, textesParDefaut } from "./demo";
+import { aProposParDefaut, categoriesDemo, contenuDemo, faqParDefaut, produitsDemo, referencementParDefaut, slideParDefaut, textesParDefaut } from "./demo";
 import type { Categorie, ContenuSite, NumeroContact, Produit, SlideBanniere } from "./types";
 import { RESEAUX, emailValide, lienSlideValide, urlReseauValide, type LienReseau } from "@/lib/reseaux/reseaux";
 
@@ -36,7 +36,7 @@ function versProduit(l: LigneProduit): Produit {
     pubMeta: l.pub_meta,
     images: [...l.product_images]
       .sort((a, b) => a.ordre - b.ordre)
-      .map((i) => ({ url: i.url, alt: i.alt || l.nom })),
+      .map((i, n) => ({ url: i.url, alt: n === 0 ? i.alt || l.nom : `${i.alt || l.nom} – photo ${n + 1}` })),
     variantes: [...l.variants]
       .sort((a, b) => a.prix_fcfa - b.prix_fcfa)
       .map((v) => ({
@@ -152,6 +152,13 @@ async function lireContenuBase(): Promise<ContenuSite> {
     return url ? [{ id: r.id, nom: r.nom, url }] : [];
   });
   const email = texte((parCle.get("contact") ?? {}).email).trim();
+  const ref = parCle.get("referencement") ?? {};
+  const verification = texte(ref.google_verification).trim();
+  const gaId = texte(ref.ga_id).trim().toUpperCase();
+  const faqBrute = Array.isArray((parCle.get("faq") ?? {}).questions) ? ((parCle.get("faq") ?? {}).questions as Valeur[]) : null;
+  const faq = faqBrute
+    ? faqBrute.map((q) => ({ question: texte(q.question).trim(), reponse: texte(q.reponse).trim() })).filter((q) => q.question && q.reponse)
+    : faqParDefaut;
   const ancienneBanniere = {
     titre: texte(banniere.titre),
     texte: texte(banniere.texte),
@@ -180,6 +187,14 @@ async function lireContenuBase(): Promise<ContenuSite> {
         : numeroCommandes
           ? [{ role: "principal", numero: numeroCommandes, libelle: "", whatsapp: true, appel: true }]
           : [],
+    referencement: {
+      titre: texte(ref.titre).trim() || referencementParDefaut.titre,
+      description: texte(ref.description).trim() || referencementParDefaut.description,
+      googleVerification: /^[\w-]{10,100}$/.test(verification) ? verification : "",
+      gaId: /^(G|AW)-[A-Z0-9]{4,20}$/.test(gaId) ? gaId : "",
+    },
+    aPropos: texte((parCle.get("a_propos") ?? {}).texte).trim() || aProposParDefaut,
+    faq,
     textes: {
       populaires: texte(textes.populaires) || textesParDefaut.populaires,
       panierVide: texte(textes.panier_vide) || textesParDefaut.panierVide,

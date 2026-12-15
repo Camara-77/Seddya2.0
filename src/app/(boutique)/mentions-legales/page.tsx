@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { lireContenu } from "@/lib/donnees/source";
 
-export const metadata: Metadata = { title: "Mentions légales" };
+export const metadata: Metadata = { title: "Mentions légales", alternates: { canonical: "/mentions-legales" } };
 
 export default async function MentionsLegales() {
   const contenu = await lireContenu();

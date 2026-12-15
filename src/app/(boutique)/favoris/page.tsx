@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListeFavoris } from "@/components/boutique/ListeFavoris";
 import { listerProduits } from "@/lib/donnees/source";
 
-export const metadata: Metadata = { title: "Favoris" };
+export const metadata: Metadata = { title: "Favoris", robots: { index: false, follow: true } };
 
 export default async function Favoris() {
   const produits = await listerProduits();

@@ -13,7 +13,7 @@ async function lireValeur(supabase: Awaited<ReturnType<typeof clientAdmin>>, cle
   return (data?.valeur as Valeur | undefined) ?? {};
 }
 
-const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta", "telephones", "reseaux", "contact"] as const;
+const SECTIONS = ["logo", "banniere", "textes", "footer", "mentions_legales", "whatsapp", "meta", "telephones", "reseaux", "contact", "referencement", "a_propos", "faq"] as const;
 type Section = (typeof SECTIONS)[number];
 
 export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -103,6 +103,31 @@ export async function enregistrerContenu(_: EtatAction, fd: FormData): Promise<E
         const email = texte(fd, "email", 254).toLowerCase();
         if (email && !emailValide(email)) return echec("Adresse e-mail invalide (ex. contact@seddya.com).");
         valeur = { ...actuelle, email };
+        break;
+      }
+      case "referencement": {
+        const brut = texte(fd, "google_verification", 300);
+        // On accepte la balise entière collée depuis Google : on n'en garde que le code.
+        const code = (brut.match(/content=["']([^"']+)["']/)?.[1] ?? brut).trim();
+        if (code && !/^[\w-]{10,100}$/.test(code)) return echec("Code de vérification Google invalide : collez le code (ou la balise complète) donné par Search Console.");
+        const ga = texte(fd, "ga_id", 30).replace(/\s/g, "").toUpperCase();
+        if (ga && !/^(G|AW)-[A-Z0-9]{4,20}$/.test(ga)) return echec("Identifiant Google invalide : il commence par G- (Analytics) ou AW- (Ads).");
+        valeur = { titre: texte(fd, "titre", 70), description: texte(fd, "description", 170), google_verification: code, ga_id: ga };
+        break;
+      }
+      case "a_propos":
+        valeur = { texte: texte(fd, "texte", 5000) };
+        break;
+      case "faq": {
+        const questions = [];
+        for (let i = 0; i < 8; i++) {
+          const question = texte(fd, `q${i}`, 200);
+          const reponse = texte(fd, `r${i}`, 1000);
+          if (!question && !reponse) continue;
+          if (!question || !reponse) return echec(`Question ${i + 1} : remplissez la question et la réponse (ou videz les deux).`);
+          questions.push({ question, reponse });
+        }
+        valeur = { questions };
         break;
       }
       case "whatsapp": {

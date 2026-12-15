@@ -1,4 +1,4 @@
-import type { Categorie, ContenuSite, Produit, TextesPages } from "./types";
+import type { Categorie, ContenuSite, Produit, QuestionFaq, Referencement, TextesPages } from "./types";
 
 export const textesParDefaut: TextesPages = {
   populaires: "Populaires",
@@ -6,6 +6,25 @@ export const textesParDefaut: TextesPages = {
   livraison: "La livraison est convenue avec vous au moment de la confirmation.",
   confirmation: "Nous vous appelons très vite pour confirmer la livraison et le paiement.",
 };
+
+// Référencement par défaut (modifiable dans le back-office, rubrique « Référencement Google »).
+export const referencementParDefaut: Referencement = {
+  titre: "Seddya — Thermos, bouteilles et tasses isothermes à Dakar",
+  description:
+    "Boutique en ligne à Dakar : thermos, bouteilles, tasses isothermes et articles pour la maison. Commande sur WhatsApp, par téléphone ou en ligne, livraison à Dakar.",
+  googleVerification: "",
+  gaId: "",
+};
+
+export const aProposParDefaut =
+  "Seddya est une boutique en ligne basée à Dakar (Sénégal).\n\nNous proposons des thermos, des bouteilles, des tasses isothermes et d’autres articles pratiques pour la maison et le quotidien.\n\nVous pouvez commander sur WhatsApp, par téléphone ou directement sur le site. Nous vous appelons ensuite pour confirmer la commande et convenir de la livraison à Dakar.";
+
+export const faqParDefaut: QuestionFaq[] = [
+  { question: "Comment commander ?", reponse: "Ajoutez vos articles au panier, puis choisissez « Commander sur WhatsApp », appelez-nous, ou validez la commande en ligne. Nous vous rappelons pour la confirmer." },
+  { question: "Livrez-vous à Dakar ?", reponse: "Oui. La livraison à Dakar est convenue avec vous au moment de l’appel de confirmation (adresse, jour et heure)." },
+  { question: "Comment payer ?", reponse: "Le mode de paiement est convenu avec vous lors de l’appel de confirmation." },
+  { question: "Comment vous contacter ?", reponse: "Par WhatsApp ou par téléphone (numéros en bas de chaque page), ou avec le bouton « Contacter l’assistance »." },
+];
 
 // Bannière affichée tant qu'aucune slide n'est ajoutée dans le back-office (l'accueil n'est jamais vide).
 export const slideParDefaut = {
@@ -147,4 +166,7 @@ export const contenuDemo: ContenuSite = {
   textes: textesParDefaut,
   meta: { pixelId: "" },
   telephones: [],
+  referencement: referencementParDefaut,
+  aPropos: aProposParDefaut,
+  faq: faqParDefaut,
 };

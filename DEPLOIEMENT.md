@@ -36,6 +36,8 @@ Supabase > **Authentication > URL Configuration** :
 
 Vercel > Project > **Settings > Domains** > ajoutez `seddya.sn` (ou autre) et suivez les instructions DNS.
 Pensez à mettre ce domaine dans **Site URL** et **Redirect URLs** de Supabase.
+Ajoutez aussi dans Vercel la variable `NEXT_PUBLIC_SITE_URL` = `https://seddya.sn` (votre domaine) puis redéployez :
+Google, WhatsApp et Facebook utiliseront alors cette adresse dans les liens et les aperçus.
 
 ## 5. Après la mise en ligne
 
@@ -68,3 +70,35 @@ Pensez à mettre ce domaine dans **Site URL** et **Redirect URLs** de Supabase.
    **URL du site web** de la publicité.
 4. Suivez les résultats dans le back-office : **Ventes > Venues de Meta** (nombre de commandes et chiffre d'affaires),
    et la provenance « meta/paid/… » sur chaque commande.
+
+## 7. Être trouvé sur Google
+
+Le site est déjà prêt : titre et description, aperçus de partage, plan du site (`/sitemap.xml`), fichier pour les robots
+(`/robots.txt`), fiches produits décrites pour Google (prix en FCFA, stock, photos), pages « À propos » et « Questions fréquentes ».
+
+1. **Titre et description** : back-office > Contenu > **Référencement Google**. Mettez ce que vous vendez et « Dakar ».
+2. **Google Search Console** (gratuit) : search.google.com/search-console > **Ajouter une propriété** > « Préfixe de l'URL »
+   > l'adresse du site > méthode **Balise HTML**. Copiez le code, collez-le dans Référencement Google > « Code de vérification »,
+   enregistrez, puis cliquez sur **Valider** dans Search Console.
+3. Dans Search Console > **Sitemaps**, ajoutez `sitemap.xml` et envoyez. Google découvre alors tous vos produits.
+4. **Fiche Google Business Profile** (gratuit, très utile à Dakar) : business.google.com > créez la fiche « Seddya »,
+   catégorie « Boutique en ligne » ou « Magasin d'articles ménagers », zone desservie « Dakar », numéro WhatsApp,
+   lien vers le site, photos. C'est ce qui vous fait apparaître sur Google Maps et dans « près de moi ».
+5. Pour chaque produit : un nom clair (« Thermos inox 2 L »), une vraie description (matière, contenance, usage), 3 à 4 belles photos.
+
+## 8. Être cité par les assistants IA (ChatGPT, Gemini, Perplexity, Claude)
+
+- Le site publie `/llms.txt` : une présentation factuelle de Seddya (produits, prix, rayons, livraison, contact)
+  mise à jour automatiquement. Les robots des IA ne sont pas bloqués.
+- Remplissez bien **À propos** et **Questions fréquentes** (back-office > Contenu) : phrases simples et précises
+  (ville, zones de livraison, façon de commander, paiement). Ce sont ces textes que les IA reprennent.
+- La fiche Google Business Profile et vos réseaux sociaux (Contenu > Réseaux sociaux) renforcent la confiance des IA.
+
+## 9. Publicité et réseaux sociaux (SEM / SMO)
+
+- **Partages WhatsApp / Facebook / Instagram** : chaque page a son aperçu (titre, description, photo principale du produit).
+- **Pixel Meta** : back-office > Contenu > Suivi des publicités Facebook / Instagram (voir la partie 6).
+- **Google Analytics ou Google Ads** : collez l'identifiant (`G-…` ou `AW-…`) dans Contenu > Référencement Google.
+  Il est chargé après l'affichage de la page, sans ralentir le site.
+- **Liens de pub** : ajoutez `?utm_source=facebook&utm_campaign=nom-de-la-pub` à vos liens ; la provenance est gardée jusqu'à la commande.
+  Pour un produit, le back-office donne un lien de pub prêt à copier (option « Publicité Facebook / Instagram »).

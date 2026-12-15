@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Panier as ContenuPanier } from "@/components/panier/Panier";
 import { lireContenu } from "@/lib/donnees/source";
 
-export const metadata: Metadata = { title: "Panier" };
+export const metadata: Metadata = { title: "Panier", robots: { index: false, follow: true } };
 
 export default async function Panier() {
   const contenu = await lireContenu();

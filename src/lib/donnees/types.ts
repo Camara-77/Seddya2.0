@@ -57,7 +57,16 @@ export type ContenuSite = {
   /** Numéros affichés (principal en premier), sans les numéros vides. */
   telephones: NumeroContact[];
   textes: TextesPages;
+  /** Référencement : titre et description du site, vérification Google, mesure Google Analytics / Ads. */
+  referencement: Referencement;
+  /** Texte de la page « À propos » (paragraphes séparés par une ligne vide). */
+  aPropos: string;
+  /** Questions fréquentes (page FAQ). */
+  faq: QuestionFaq[];
 };
+
+export type Referencement = { titre: string; description: string; googleVerification: string; gaId: string };
+export type QuestionFaq = { question: string; reponse: string };
 
 export type NumeroContact = {
   role: "principal" | "secondaire";

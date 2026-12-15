@@ -60,7 +60,9 @@ export function PiedDePage({ contenu }: { contenu: ContenuSite }) {
         <section aria-labelledby="titre-aide" className="flex flex-col items-start gap-2">
           <h2 id="titre-aide" className="font-semibold text-sur-cuivre">Aide</h2>
           <ContacterAssistance />
-          <Link href="/mentions-legales" className="anime flex items-center underline-offset-4 hover:text-cuivre-clair hover:underline">Mentions légales</Link>
+          <Link href="/faq" className="anime flex min-h-11 items-center underline-offset-4 hover:text-cuivre-clair hover:underline">Questions fréquentes</Link>
+          <Link href="/a-propos" className="anime flex min-h-11 items-center underline-offset-4 hover:text-cuivre-clair hover:underline">À propos</Link>
+          <Link href="/mentions-legales" className="anime flex min-h-11 items-center underline-offset-4 hover:text-cuivre-clair hover:underline">Mentions légales</Link>
         </section>
       </div>
     </footer>

@@ -7,12 +7,12 @@ const production = process.env.NODE_ENV === "production";
 const csp = [
   "default-src 'self'",
   // Next.js injecte des scripts en ligne pour l'hydratation ; 'unsafe-eval' seulement en développement.
-  // connect.facebook.net : script du Pixel Meta (chargé seulement si un ID Pixel est réglé).
-  `script-src 'self' 'unsafe-inline' https://connect.facebook.net${production ? "" : " 'unsafe-eval'"}`,
+  // connect.facebook.net : Pixel Meta ; googletagmanager.com : Google Analytics / Ads (chargés seulement si un ID est réglé).
+  `script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com${production ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://www.facebook.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://www.facebook.com https://*.google-analytics.com https://*.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.sn",
   "font-src 'self'",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net${production ? "" : " ws:"}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com${production ? "" : " ws:"}`,
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",

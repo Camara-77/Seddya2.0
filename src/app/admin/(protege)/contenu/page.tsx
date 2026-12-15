@@ -6,7 +6,7 @@ import { ImportLogo } from "@/components/admin/ImportLogo";
 import { GestionSlides } from "@/components/admin/GestionSlides";
 import { FormulaireEmail, FormulaireReseaux } from "@/components/admin/FormulaireReseaux";
 import { listerSlidesAdmin } from "@/lib/admin/lecture";
-import { IcCible, IcContenu, IcEmail, IcImage, IcLien, IcMagasin, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
+import { IcCible, IcContenu, IcEmail, IcImage, IcLien, IcMagasin, IcMessage, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
 import { enregistrerContenu } from "@/lib/admin/actions-site";
 import { lireContenu } from "@/lib/donnees/source";
 import type { NumeroContact } from "@/lib/donnees/types";
@@ -123,6 +123,40 @@ async function Contenu({ recherche }: { recherche: Promise<Record<string, string
           <input type="hidden" name="cle" value="mentions_legales" />
           <Zone libelle="Texte complet" name="texte" rows={10} defaultValue={c.mentionsLegales.texte} maxLength={20000} />
           <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les mentions légales</BoutonEnvoi>
+        </Formulaire>
+      </SectionRepliable>
+
+      <SectionRepliable titre="Référencement Google" ouvert={ouverte("referencement")} icone={<IcCible />} description="Comment la boutique apparaît dans Google, sur WhatsApp et Facebook quand on partage le lien." etat={{ fait: Boolean(c.referencement.googleVerification), libelle: c.referencement.googleVerification ? "Google relié" : "À compléter" }}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
+          <input type="hidden" name="cle" value="referencement" />
+          <Champ libelle="Titre du site" icone={<IcTexte />} name="titre" defaultValue={c.referencement.titre} maxLength={70} compteur aide="Le titre bleu affiché dans Google. Mettez le nom de la boutique, ce que vous vendez et « Dakar »." />
+          <Zone libelle="Description du site" name="description" rows={3} defaultValue={c.referencement.description} maxLength={170} compteur aide="Les 2 lignes sous le titre dans Google et dans les partages WhatsApp. Une phrase simple qui donne envie." />
+          <Champ libelle="Code de vérification Google (facultatif)" icone={<IcCible />} name="google_verification" defaultValue={c.referencement.googleVerification} maxLength={300} placeholder="Collez le code ou la balise donnée par Google" aide="Donné par Google Search Console quand vous ajoutez votre site (méthode « Balise HTML »). Il prouve à Google que le site est à vous." />
+          <Champ libelle="Google Analytics / Google Ads (facultatif)" icone={<IcCible />} name="ga_id" defaultValue={c.referencement.gaId} maxLength={30} placeholder="G-XXXXXXXXXX" aide="Pour mesurer vos visites (Analytics, commence par G-) ou vos pubs Google (Ads, commence par AW-). Laissez vide si vous n’en avez pas." />
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer le référencement</BoutonEnvoi>
+        </Formulaire>
+      </SectionRepliable>
+
+      <SectionRepliable titre="Page « À propos »" icone={<IcMagasin />} description="Qui vous êtes, ce que vous vendez, comment vous livrez. Lu par les clients, Google et les assistants IA.">
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
+          <input type="hidden" name="cle" value="a_propos" />
+          <Zone libelle="Texte de la page" name="texte" rows={8} defaultValue={c.aPropos} maxLength={5000} compteur aide="Laissez une ligne vide entre deux paragraphes. Restez simple et précis (ville, produits, façon de commander)." />
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer la page À propos</BoutonEnvoi>
+        </Formulaire>
+      </SectionRepliable>
+
+      <SectionRepliable titre="Questions fréquentes" icone={<IcMessage />} description="Les réponses aux questions des clients (livraison, paiement…). Affichées sur la page FAQ et reprises par Google." etat={{ fait: c.faq.length > 0, libelle: `${c.faq.length} question${c.faq.length > 1 ? "s" : ""}` }}>
+        <Formulaire action={enregistrerContenu} className="flex flex-col gap-4">
+          <input type="hidden" name="cle" value="faq" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <fieldset key={i} className="flex flex-col gap-3 rounded-seddya border border-bordure bg-fond p-3">
+              <legend className="px-1 text-sm font-semibold">Question {i + 1}{i >= c.faq.length ? " (facultatif)" : ""}</legend>
+              <Champ libelle="Question" icone={<IcMessage />} name={`q${i}`} defaultValue={c.faq[i]?.question ?? ""} maxLength={200} placeholder="Livrez-vous à Dakar ?" />
+              <Zone libelle="Réponse" name={`r${i}`} rows={2} defaultValue={c.faq[i]?.reponse ?? ""} maxLength={1000} />
+            </fieldset>
+          ))}
+          <p className="text-sm text-encre-douce">Pour retirer une question, videz la question et la réponse.</p>
+          <BoutonEnvoi icone={<IcValider />} className="self-start">Enregistrer les questions</BoutonEnvoi>
         </Formulaire>
       </SectionRepliable>
 

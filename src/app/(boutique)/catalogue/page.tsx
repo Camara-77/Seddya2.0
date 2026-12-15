@@ -73,7 +73,24 @@ async function ListeFiltree({ searchParams }: { searchParams: Promise<Params> })
   );
 }
 
-export const metadata: Metadata = { title: "Catalogue" };
+// Une page par rayon (indexable) ; les résultats de recherche ne sont pas indexés.
+export async function generateMetadata({ searchParams }: PageProps<"/catalogue">): Promise<Metadata> {
+  const [params, categories] = await Promise.all([searchParams, listerCategories()]);
+  const categorie = categories.find((c) => c.slug === texte(params.categorie));
+  const recherche = Boolean(texte(params.q));
+  const titre = categorie ? `${categorie.nom} à Dakar` : "Catalogue";
+  const description = categorie
+    ? `${categorie.nom} disponibles chez Seddya, livrés à Dakar. Commande sur WhatsApp, par téléphone ou en ligne.`
+    : "Tous les produits Seddya : thermos, bouteilles, tasses et articles pour la maison, livrés à Dakar.";
+  const canonical = categorie ? `/catalogue?categorie=${categorie.slug}` : "/catalogue";
+  return {
+    title: titre,
+    description,
+    alternates: { canonical },
+    openGraph: { title: `${titre} · Seddya`, description, url: canonical },
+    robots: recherche ? { index: false, follow: true } : undefined,
+  };
+}
 
 export default function Catalogue({ searchParams }: PageProps<"/catalogue">) {
   return (

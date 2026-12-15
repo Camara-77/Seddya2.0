@@ -10,6 +10,12 @@ import { creerCategorie, supprimerCategorie } from "@/lib/admin/actions-produits
 import { categoriesAdmin, produitsAdmin } from "@/lib/admin/lecture";
 import { formaterPrix, prixMin } from "@/lib/format";
 
+// Ce qui manque pour qu'un produit masqué puisse être publié.
+function raisonBrouillon(photos: number, prix: number) {
+  const manque = [photos < 3 ? `${3 - photos} photo${3 - photos > 1 ? "s" : ""}` : "", prix === 0 ? "un prix" : ""].filter(Boolean);
+  return manque.length ? `Pour publier, il manque ${manque.join(" et ")}` : "Prêt : ouvrez-le et cochez « Visible »";
+}
+
 async function Liste() {
   await connection();
   const [produits, categories] = await Promise.all([produitsAdmin(), categoriesAdmin()]);
@@ -46,9 +52,12 @@ async function Liste() {
                     <IcCible className="size-3.5" /> Meta
                   </span>
                 )}
-                <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${p.visible ? "bg-vert-doux text-vert" : "bg-gris-doux text-gris"}`}>
-                  {p.visible ? <IcVisible className="size-3.5" /> : <IcMasque className="size-3.5" />}
-                  {p.visible ? "Visible" : "Masqué"}
+                <span className="flex flex-col items-end gap-1">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${p.visible ? "bg-vert-doux text-vert" : "bg-gris-doux text-gris"}`}>
+                    {p.visible ? <IcVisible className="size-3.5" /> : <IcMasque className="size-3.5" />}
+                    {p.visible ? "Visible" : "Brouillon"}
+                  </span>
+                  {!p.visible && <span className="text-right text-xs font-medium text-cuivre">{raisonBrouillon(p.product_images.length, p.variants.length)}</span>}
                 </span>
               </Link>
             </li>
