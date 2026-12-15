@@ -62,9 +62,9 @@ export function GestionSlides({ slides }: { slides: SlideAdmin[] }) {
                   </button>
                 </Formulaire>
               </div>
-              <details className="group">
+              <details className="group/textes">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-sm font-medium text-cuivre">
-                  <IcChevronBas className="size-4 transition-transform group-open:rotate-180" /> Titre, description et taille du texte
+                  <IcChevronBas className="size-4 transition-transform group-open/textes:rotate-180" /> Titre, description et taille du texte
                 </summary>
                 <EditeurSlide slide={s} />
               </details>
