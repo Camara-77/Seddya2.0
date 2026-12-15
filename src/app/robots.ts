@@ -5,7 +5,7 @@ import { urlAbsolue } from "@/lib/site";
 // sauf sur le back-office, les API et les pages personnelles (panier, favoris).
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/panier", "/favoris"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/panier", "/commander", "/favoris"] }],
     sitemap: urlAbsolue("/sitemap.xml"),
   };
 }

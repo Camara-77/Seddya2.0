@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IcCoche, IcLivraison, IcPanierAjout, IcRetour, IcTelephone } from "@/components/Pictos";
-import { ajouterAuPanier } from "@/lib/client/panier";
+import { ajouterAuPanier, choisirAchatDirect } from "@/lib/client/panier";
 import { suivre } from "@/lib/client/meta";
 import { teinte } from "@/lib/couleurs";
 import type { Produit, Variante } from "@/lib/donnees/types";
@@ -55,18 +55,27 @@ export function FicheProduit({ produit }: { produit: Produit }) {
     currency: "XOF",
   });
 
+  const ligne = (v: Variante) => ({
+    variantId: v.id,
+    produitSlug: produit.slug,
+    nom: produit.nom,
+    libelle: libelleVariante(v),
+    prixFcfa: v.prixFcfa,
+    image: produit.images[0]?.url ?? null,
+  });
+
   function ajouter() {
     if (!variante || epuise) return false;
-    ajouterAuPanier({
-      variantId: variante.id,
-      produitSlug: produit.slug,
-      nom: produit.nom,
-      libelle: libelleVariante(variante),
-      prixFcfa: variante.prixFcfa,
-      image: produit.images[0]?.url ?? null,
-    });
+    ajouterAuPanier(ligne(variante));
     suivre("AddToCart", evenementPanier());
     return true;
+  }
+
+  // Achat direct de cet article : le panier en cours n'est pas modifié.
+  function commander() {
+    if (!variante || epuise) return;
+    choisirAchatDirect(ligne(variante));
+    router.push("/commander");
   }
 
   return (
@@ -170,12 +179,7 @@ export function FicheProduit({ produit }: { produit: Produit }) {
             <button
               type="button"
               disabled={epuise}
-              onClick={() => {
-                if (ajouter()) {
-                  suivre("InitiateCheckout", { ...evenementPanier(), num_items: 1 });
-                  router.push("/panier");
-                }
-              }}
+              onClick={commander}
               className="anime flex-1 whitespace-nowrap rounded-full bg-cuivre px-3 font-semibold text-sur-cuivre hover:bg-cuivre-fonce active:scale-[0.98] disabled:opacity-50 md:min-h-14"
             >
               Commander

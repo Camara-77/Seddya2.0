@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { Photo } from "@/components/Photo";
 import { passerCommande, verifierPanier, type ResultatCommande } from "@/lib/commande/actions";
-import { changerQuantite, retirerDuPanier, synchroniserPanier, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
+import { achatDirect, nombreArticles, panier, totalPanier, usePanier, type LignePanier, type ListeArticles } from "@/lib/client/panier";
+import { preparerWhatsApp } from "@/lib/client/whatsapp";
 import { QUANTITE_MAX } from "@/lib/commande/validation";
 import { lireUtm, suivre } from "@/lib/client/meta";
 import type { NumeroContact, TextesPages } from "@/lib/donnees/types";
@@ -14,8 +15,17 @@ import { IcCoche, IcEnvoi as IcEnvoiMessage, IcFleche, IcLocalisation, IcMessage
 
 type Confirmation = Extract<ResultatCommande, { ok: true }>;
 
-export function Panier({ telephones, textes }: { telephones: NumeroContact[]; textes: TextesPages }) {
-  const lignes = usePanier();
+type Props = { telephones: NumeroContact[]; textes: TextesPages };
+
+export const Panier = (props: Props) => <Commande {...props} liste={panier} />;
+
+// « Commander » depuis une fiche : même écran pour un seul article, sans toucher au panier.
+export const AchatDirect = (props: Props) => <Commande {...props} liste={achatDirect} />;
+
+function Commande({ telephones, textes, liste }: Props & { liste: ListeArticles }) {
+  const lignes = liste.useLignes();
+  const dansPanier = nombreArticles(usePanier());
+  const direct = liste === achatDirect;
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [formulaire, setFormulaire] = useState(false);
@@ -23,6 +33,18 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
 
   const [avis, setAvis] = useState<string | null>(null);
   const cleIds = lignes.map((l) => l.variantId).join(",");
+
+  // Next garde l'état des pages quittées : sans cette remise à zéro, l'ancienne confirmation
+  // resterait affichée à la place du panier au retour.
+  useLayoutEffect(
+    () => () => {
+      setConfirmation(null);
+      setErreur(null);
+      setAvis(null);
+      setFormulaire(false);
+    },
+    [],
+  );
 
   // À l'ouverture du panier (et quand son contenu change) : on relit les articles dans la boutique.
   useEffect(() => {
@@ -32,18 +54,18 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
     verifierPanier(ids)
       .then((verifies) => {
         if (!actif) return;
-        const retires = synchroniserPanier(verifies, ids);
+        const retires = liste.synchroniser(verifies, ids);
         if (retires > 0) setAvis(retires > 1 ? `${retires} articles ne sont plus disponibles : ils ont été retirés de votre panier.` : "Un article n’est plus disponible : il a été retiré de votre panier.");
       })
       .catch(() => {});
     return () => {
       actif = false;
     };
-  }, [cleIds]);
+  }, [cleIds, liste]);
 
   // Échec : message clair, et les articles indisponibles sont retirés pour pouvoir recommander tout de suite.
   const echec = (r: Extract<ResultatCommande, { ok: false }>) => {
-    if (r.indisponibles?.length) retirerDuPanier(r.indisponibles);
+    if (r.indisponibles?.length) liste.retirer(r.indisponibles);
     setErreur(r.erreur);
   };
 
@@ -59,17 +81,26 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
     currency: "XOF",
   });
 
+  // Le panier n'est vidé qu'après une commande réussie, et seulement si elle vient du panier.
+  function reussite(r: Confirmation) {
+    liste.vider();
+    setFormulaire(false);
+    setConfirmation(r);
+    window.scrollTo({ top: 0 });
+  }
+
   function commanderWhatsApp() {
     setErreur(null);
+    const whatsapp = preparerWhatsApp();
     suivre("InitiateCheckout", evenement());
     demarrer(async () => {
       const r = await passerCommande({ source: "whatsapp", articles, utm: lireUtm() }).catch(() => null);
+      if (!r?.ok || !r.lienWhatsApp) whatsapp.annuler();
       if (!r) return setErreur("Connexion impossible : vérifiez votre réseau puis réessayez, ou appelez-nous.");
       if (!r.ok) return echec(r);
       suivre("Contact", evenement());
-      viderPanier();
-      setConfirmation(r);
-      if (r.lienWhatsApp) window.location.href = r.lienWhatsApp;
+      if (r.lienWhatsApp) whatsapp.ouvrir(r.lienWhatsApp);
+      reussite(r);
     });
   }
 
@@ -90,31 +121,41 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
       if (!r) return setErreur("Connexion impossible : vérifiez votre réseau puis réessayez, ou appelez-nous.");
       if (!r.ok) return echec(r);
       suivre("Lead", evenement());
-      viderPanier();
-      setConfirmation(r);
+      reussite(r);
     });
   }
 
-  if (confirmation) {
+  const voirPanier = direct && dansPanier > 0 && (
+    <Link href="/panier" className="anime flex min-h-12 items-center justify-center gap-2 rounded-full border border-bordure px-6 font-semibold hover:text-cuivre">
+      <IcPanier className="size-5" />
+      Voir mon panier ({dansPanier})
+    </Link>
+  );
+
+  // Dès qu'un nouvel article arrive, la liste reprend la place de la confirmation.
+  if (confirmation && lignes.length === 0) {
     return (
       <section className="neo-leger flex flex-col items-start gap-4 rounded-[22px] p-6" aria-live="polite">
         <span className="flex size-12 items-center justify-center rounded-full bg-vert-doux text-vert"><IcCoche className="size-6" /></span>
-        <h2 className="text-xl font-semibold">Commande reçue</h2>
+        <h2 className="text-xl font-semibold">Votre commande est envoyée</h2>
         <p>
           Référence <strong>{confirmation.reference}</strong> — total {formaterPrix(confirmation.totalFcfa)}.
         </p>
-        {confirmation.lienWhatsApp ? (
-          <>
-            <p className="text-encre-douce">Terminez votre commande et le paiement dans WhatsApp.</p>
-            <a href={confirmation.lienWhatsApp} className="anime flex items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
+        <p className="text-encre-douce">
+          {confirmation.lienWhatsApp ? "Dans WhatsApp, envoyez le message déjà prêt pour convenir de la livraison et du paiement. Si WhatsApp ne s’est pas ouvert, utilisez le bouton ci-dessous." : textes.confirmation}
+        </p>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
+          <Link href="/catalogue" className="anime flex min-h-12 items-center justify-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
+            Continuer mes achats <IcFleche className="size-5" />
+          </Link>
+          {confirmation.lienWhatsApp && (
+            <a href={confirmation.lienWhatsApp} target="_blank" rel="noopener noreferrer" className="anime flex min-h-12 items-center justify-center gap-2 rounded-full border border-bordure px-6 font-semibold hover:text-cuivre">
               <IcMessage className="size-5" />
               Ouvrir WhatsApp
             </a>
-          </>
-        ) : (
-          <p className="text-encre-douce">{textes.confirmation}</p>
-        )}
-        <Link href="/catalogue" className="flex items-center font-medium text-cuivre">Continuer mes achats</Link>
+          )}
+          {voirPanier}
+        </div>
       </section>
     );
   }
@@ -123,19 +164,20 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
     return (
       <div className="neo-leger flex flex-col items-start gap-4 rounded-[22px] p-6">
         <span className="neo-creux flex size-14 items-center justify-center rounded-full text-cuivre"><IcPanier className="size-6" /></span>
-        <p className="font-medium">{textes.panierVide}</p>
+        <p className="font-medium">{direct ? "Aucun article choisi." : textes.panierVide}</p>
         <Link href="/catalogue" className="anime group flex items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce">
           Voir le catalogue <IcFleche className="anime size-5 group-hover:translate-x-0.5" />
         </Link>
+        {voirPanier}
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6 md:grid md:grid-cols-[1fr_380px] md:items-start md:gap-8">
-      <ul className="flex flex-col gap-3" aria-label="Articles du panier">
+      <ul className="flex flex-col gap-3" aria-label={direct ? "Article à commander" : "Articles du panier"}>
         {lignes.map((l) => (
-          <LigneArticle key={l.variantId} ligne={l} />
+          <LigneArticle key={l.variantId} ligne={l} changerQuantite={liste.changerQuantite} />
         ))}
       </ul>
 
@@ -188,6 +230,7 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
             Sans WhatsApp
           </button>
         </div>
+        {voirPanier}
       </div>
 
       {formulaire && (
@@ -252,7 +295,7 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
   );
 }
 
-function LigneArticle({ ligne }: { ligne: LignePanier }) {
+function LigneArticle({ ligne, changerQuantite }: { ligne: LignePanier; changerQuantite: ListeArticles["changerQuantite"] }) {
   const dernier = ligne.quantite <= 1;
   return (
     <li className="neo-leger flex gap-3 rounded-[22px] p-2.5">
@@ -268,7 +311,7 @@ function LigneArticle({ ligne }: { ligne: LignePanier }) {
             <button
               type="button"
               onClick={() => changerQuantite(ligne.variantId, ligne.quantite - 1)}
-              aria-label={dernier ? `Retirer ${ligne.nom} du panier` : `Enlever un ${ligne.nom}`}
+              aria-label={dernier ? `Retirer ${ligne.nom}` : `Enlever un ${ligne.nom}`}
               className="anime flex items-center justify-center rounded-full hover:bg-surface hover:text-cuivre"
             >
               {dernier ? <IcSupprimer className="size-[18px]" /> : <IcMoins className="size-[18px]" />}

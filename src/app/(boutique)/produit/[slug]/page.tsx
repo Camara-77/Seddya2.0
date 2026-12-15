@@ -58,10 +58,10 @@ async function Fiche({ params }: { params: Promise<{ slug: string }> }) {
   if (!produit) notFound();
   const categorie = categories.find((c) => c.slug === produit.categorieSlug);
   return (
-    <>
+    <main>
       <JsonLd donnees={donneesProduit(produit, categorie)} />
       <FicheProduit produit={produit} />
-    </>
+    </main>
   );
 }
 

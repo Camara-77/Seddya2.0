@@ -14,12 +14,58 @@ export type LignePanier = {
 };
 
 const VIDE: LignePanier[] = [];
-const magasin = creerMagasin<LignePanier[]>("seddya:panier", VIDE);
 
-export const usePanier = magasin.useValeur;
+type ArticleAJour = { variantId: string; nom: string; produitSlug: string; libelle: string; prixFcfa: number; image: string | null };
+
+// Une liste d'articles gardée dans le navigateur.
+function creerListe(cle: string) {
+  const magasin = creerMagasin<LignePanier[]>(cle, VIDE);
+  return {
+    useLignes: magasin.useValeur,
+    ecrire: magasin.ecrire,
+    changerQuantite(variantId: string, quantite: number) {
+      magasin.ecrire((lignes) =>
+        quantite <= 0
+          ? lignes.filter((l) => l.variantId !== variantId)
+          : lignes.map((l) => (l.variantId === variantId ? { ...l, quantite: Math.min(QUANTITE_MAX, quantite) } : l)),
+      );
+    },
+    vider() {
+      magasin.ecrire(() => VIDE);
+    },
+    retirer(ids: string[]) {
+      magasin.ecrire((lignes) => lignes.filter((l) => !ids.includes(l.variantId)));
+    },
+    // Remet la liste d'accord avec la boutique : retire les articles disparus, met à jour prix, noms et photos.
+    // Renvoie le nombre d'articles retirés.
+    synchroniser(verifies: ArticleAJour[], ids: string[]): number {
+      const parId = new Map(verifies.map((v) => [v.variantId, v]));
+      let retires = 0;
+      magasin.ecrire((lignes) => {
+        const suivantes = lignes.flatMap((l) => {
+          if (!ids.includes(l.variantId)) return [l];
+          const v = parId.get(l.variantId);
+          if (!v) return [];
+          return [{ ...l, nom: v.nom, produitSlug: v.produitSlug, libelle: v.libelle, prixFcfa: v.prixFcfa, image: v.image ?? l.image }];
+        });
+        retires = lignes.length - suivantes.length;
+        return JSON.stringify(suivantes) === JSON.stringify(lignes) ? lignes : suivantes;
+      });
+      return retires;
+    },
+  };
+}
+
+export type ListeArticles = ReturnType<typeof creerListe>;
+
+export const panier = creerListe("seddya:panier");
+// « Commander » depuis une fiche : un seul article, à part, pour ne pas toucher au panier en cours.
+export const achatDirect = creerListe("seddya:achat-direct");
+
+export const usePanier = panier.useLignes;
 
 export function ajouterAuPanier(ligne: Omit<LignePanier, "quantite">, quantite = 1) {
-  magasin.ecrire((lignes) => {
+  panier.ecrire((lignes) => {
     const existante = lignes.find((l) => l.variantId === ligne.variantId);
     if (existante) {
       return lignes.map((l) =>
@@ -30,16 +76,8 @@ export function ajouterAuPanier(ligne: Omit<LignePanier, "quantite">, quantite =
   });
 }
 
-export function changerQuantite(variantId: string, quantite: number) {
-  magasin.ecrire((lignes) =>
-    quantite <= 0
-      ? lignes.filter((l) => l.variantId !== variantId)
-      : lignes.map((l) => (l.variantId === variantId ? { ...l, quantite: Math.min(QUANTITE_MAX, quantite) } : l)),
-  );
-}
-
-export function viderPanier() {
-  magasin.ecrire(() => VIDE);
+export function choisirAchatDirect(ligne: Omit<LignePanier, "quantite">) {
+  achatDirect.ecrire(() => [{ ...ligne, quantite: 1 }]);
 }
 
 export function nombreArticles(lignes: LignePanier[]): number {
@@ -48,35 +86,4 @@ export function nombreArticles(lignes: LignePanier[]): number {
 
 export function totalPanier(lignes: LignePanier[]): number {
   return lignes.reduce((s, l) => s + l.prixFcfa * l.quantite, 0);
-}
-
-// Remet le panier d'accord avec la boutique : retire les articles disparus, met à jour prix, noms et photos.
-// Renvoie le nombre d'articles retirés.
-export function synchroniserPanier(
-  verifies: { variantId: string; nom: string; produitSlug: string; libelle: string; prixFcfa: number; image: string | null }[],
-  ids: string[],
-): number {
-  const parId = new Map(verifies.map((v) => [v.variantId, v]));
-  const verifiesIds = new Set(ids);
-  let retires = 0;
-  magasin.ecrire((lignes) => {
-    const suivantes = lignes.flatMap((l) => {
-      if (!verifiesIds.has(l.variantId)) return [l];
-      const v = parId.get(l.variantId);
-      if (!v) {
-        retires += 1;
-        return [];
-      }
-      const maj = { ...l, nom: v.nom, produitSlug: v.produitSlug, libelle: v.libelle, prixFcfa: v.prixFcfa, image: v.image ?? l.image };
-      return [maj];
-    });
-    const change = retires > 0 || suivantes.some((l, i) => JSON.stringify(l) !== JSON.stringify(lignes[i]));
-    return change ? suivantes : lignes;
-  });
-  return retires;
-}
-
-export function retirerDuPanier(ids: string[]) {
-  const set = new Set(ids);
-  magasin.ecrire((lignes) => lignes.filter((l) => !set.has(l.variantId)));
 }
