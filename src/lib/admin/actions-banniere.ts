@@ -4,9 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { clientAdmin, type ClientAdmin } from "./garde";
 import { BUCKET, cheminDepuisUrl, echec, envoyerImage, executer, fichierImage, reussite, texte, type EtatAction } from "./outils";
 import { lienSlideValide } from "@/lib/reseaux/reseaux";
-import { SLIDES_MAX } from "@/lib/banniere";
-
-
+import { SLIDES_MAX, tailleTexte } from "@/lib/banniere";
 
 function publier() {
   updateTag("contenu");
@@ -66,14 +64,20 @@ export async function modifierSlide(_: EtatAction, fd: FormData): Promise<EtatAc
     if (!champs.ok) return echec(champs.message);
     const fichier = fichierImage(fd, "fichier");
     const envoi = fichier ? await envoyerImage(supabase, fichier, "banniere") : null;
-    const { error: e2 } = await supabase
-      .from("banner_slides")
-      .update({ ...champs.valeurs, ...(envoi ? { image_url: envoi.url } : {}) })
-      .eq("id", id);
-    if (e2) return echec("Modification impossible.");
+    const tailles = { taille_titre: tailleTexte(fd.get("taille_titre")), taille_description: tailleTexte(fd.get("taille_description")) };
+    const valeurs = { ...champs.valeurs, ...(envoi ? { image_url: envoi.url } : {}) };
+    const modifier = (v: Record<string, unknown>) => supabase.from("banner_slides").update(v).eq("id", id);
+    let { error: e2 } = await modifier({ ...valeurs, ...tailles });
+    // Colonnes de taille absentes (maj-0009 pas encore appliquée) : on enregistre au moins le reste.
+    const sansTailles = e2?.code === "PGRST204" || e2?.code === "42703";
+    if (sansTailles) ({ error: e2 } = await modifier(valeurs));
+    if (e2) {
+      if (envoi) await supprimerFichier(supabase, envoi.url);
+      return echec("Modification impossible. Réessayez.");
+    }
     if (envoi) await supprimerFichier(supabase, actuelle.image_url as string | null);
     publier();
-    return reussite("Slide enregistrée.");
+    return reussite(sansTailles ? "Photo et textes enregistrés. La taille du texte sera gardée après la mise à jour maj-0009 dans Supabase." : "Enregistré : la boutique est à jour.");
   });
 }
 
@@ -82,10 +86,14 @@ export async function supprimerSlide(_: EtatAction, fd: FormData): Promise<EtatA
     const supabase = await clientAdmin();
     const id = texte(fd, "id", 40);
     const { data, error } = await supabase.from("banner_slides").delete().eq("id", id).select("image_url").maybeSingle();
-    if (error || !data) return echec("Suppression impossible.");
+    if (error) return echec("Suppression impossible. Réessayez.");
+    if (!data) {
+      refresh();
+      return echec("Cette photo est déjà supprimée.");
+    }
     await supprimerFichier(supabase, data.image_url as string | null);
     publier();
-    return reussite("Slide supprimée.");
+    return reussite("Photo supprimée.");
   });
 }
 

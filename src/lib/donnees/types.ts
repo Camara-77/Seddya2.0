@@ -1,3 +1,4 @@
+import type { TailleTexte } from "@/lib/banniere";
 export type Categorie = {
   id: string;
   nom: string;
@@ -39,6 +40,8 @@ export type SlideBanniere = {
   sousTitre: string;
   bouton: string;
   lien: string | null;
+  tailleTitre?: TailleTexte;
+  tailleDescription?: TailleTexte;
 };
 
 export type ContenuSite = {

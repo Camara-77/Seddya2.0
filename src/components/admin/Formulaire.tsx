@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { EtatAction } from "@/lib/admin/outils";
 import { Retour, Spinner } from "@/components/formulaire/Champs";
+import { Confirmation } from "./Confirmation";
 
 type Action = (etat: EtatAction, fd: FormData) => Promise<EtatAction>;
 
@@ -20,15 +21,27 @@ export function Formulaire({
   confirmer?: string;
 }) {
   const [etat, envoyer] = useActionState(action, null);
+  const dialogue = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialogue.current?.close(), [etat]);
   return (
     <form
       action={envoyer}
       className={className}
       onSubmit={(e) => {
-        if (confirmer && !window.confirm(confirmer)) e.preventDefault();
+        // Premier envoi : on demande confirmation ; le bouton « Oui » de la fenêtre envoie pour de bon.
+        const bouton = (e.nativeEvent as SubmitEvent).submitter;
+        if (confirmer && !bouton?.closest("dialog")) {
+          e.preventDefault();
+          dialogue.current?.showModal();
+        }
       }}
     >
       {children}
+      {confirmer && (
+        <Confirmation refDialogue={dialogue} question={confirmer}>
+          <BoutonEnvoi className="min-h-12">Oui, confirmer</BoutonEnvoi>
+        </Confirmation>
+      )}
       {etat && <Retour ok={etat.ok} message={etat.message} />}
     </form>
   );

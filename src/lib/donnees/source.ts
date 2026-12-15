@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient, supabaseConfigure } from "@/lib/supabase/public";
 import { aProposParDefaut, categoriesDemo, contenuDemo, faqParDefaut, produitsDemo, referencementParDefaut, slideParDefaut, textesParDefaut } from "./demo";
 import type { Categorie, ContenuSite, NumeroContact, Produit, SlideBanniere } from "./types";
+import { tailleTexte } from "@/lib/banniere";
 import { RESEAUX, emailValide, lienSlideValide, urlReseauValide, type LienReseau } from "@/lib/reseaux/reseaux";
 
 // Lecture des données de la boutique : Supabase si configuré, sinon jeu de démonstration.
@@ -99,13 +100,14 @@ type Valeur = Record<string, unknown>;
 const texte = (v: unknown, defaut = ""): string => (typeof v === "string" ? v : defaut);
 const texteOuNull = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-type LigneSlide = { id: string; image_url: string | null; titre: string; sous_titre: string; bouton: string; lien: string | null };
+type LigneSlide = { id: string; image_url: string | null; titre: string; sous_titre: string; bouton: string; lien: string | null; taille_titre?: string; taille_description?: string };
 
 // Slides actives ; null si la table n'existe pas encore (maj-0006 pas appliquée).
 async function lireSlides(): Promise<SlideBanniere[] | null> {
   const { data, error } = await createPublicClient()
     .from("banner_slides")
-    .select("id, image_url, titre, sous_titre, bouton, lien")
+    // « * » : les colonnes de taille n'existent qu'après maj-0009.
+    .select("*")
     .eq("actif", true)
     .order("ordre")
     .limit(10);
@@ -117,6 +119,8 @@ async function lireSlides(): Promise<SlideBanniere[] | null> {
     sousTitre: l.sous_titre,
     bouton: l.bouton,
     lien: l.lien ? lienSlideValide(l.lien) : null,
+    tailleTitre: tailleTexte(l.taille_titre),
+    tailleDescription: tailleTexte(l.taille_description),
   }));
 }
 

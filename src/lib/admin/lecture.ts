@@ -206,6 +206,9 @@ export type SlideAdmin = {
   sous_titre: string;
   bouton: string;
   lien: string | null;
+  // Absentes tant que maj-0009 n'est pas appliquée.
+  taille_titre?: string;
+  taille_description?: string;
 };
 
 // Toutes les slides (actives ou non) ; null si la table n'existe pas encore (maj-0006 non appliquée).
@@ -213,7 +216,7 @@ export async function listerSlidesAdmin(): Promise<SlideAdmin[] | null> {
   const supabase = await clientAdmin();
   const { data, error } = await supabase
     .from("banner_slides")
-    .select("id, ordre, actif, image_url, titre, sous_titre, bouton, lien")
+    .select("*")
     .order("ordre")
     .order("created_at");
   return error ? null : (data as SlideAdmin[]);

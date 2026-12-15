@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Photo } from "@/components/Photo";
 import { IcFleche } from "@/components/Pictos";
 import type { SlideBanniere } from "@/lib/donnees/types";
+import { TexteSlide } from "./TexteSlide";
 
 const DELAI = 5500;
 
@@ -12,7 +13,7 @@ const DELAI = 5500;
 function BoutonSlide({ slide }: { slide: SlideBanniere }) {
   const lien = slide.lien ?? "/catalogue";
   const texte = slide.bouton || (slide.lien ? "Découvrir" : "Voir le catalogue");
-  const classe = "anime group inline-flex items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce";
+  const classe = "anime group inline-flex min-h-12 items-center gap-2 rounded-full bg-cuivre px-6 font-semibold text-sur-cuivre hover:bg-cuivre-fonce";
   const contenu = (
     <>
       {texte}
@@ -73,17 +74,17 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
       onFocus={() => setSurvol(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setSurvol(false)}
     >
+      {!slides[0].titre && <h1 className="sr-only">Seddya, la boutique en ligne</h1>}
       <div
         ref={piste}
         onScroll={(e) => {
           const el = e.currentTarget;
           setIndex(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="defilement-x flex h-[min(64svh,540px)] min-h-96 md:h-[440px] md:min-h-0"
+        className="defilement-x flex min-h-[max(24rem,min(64svh,540px))] md:min-h-[480px]"
         aria-live={enLecture ? "off" : "polite"}
       >
         {slides.map((s, i) => {
-          const Titre = i === 0 ? "h1" : "h2";
           return (
             <div
               key={s.id}
@@ -91,29 +92,27 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
               aria-roledescription="diapositive"
               aria-label={`${i + 1} sur ${total}${s.titre ? ` : ${s.titre}` : ""}`}
               inert={i !== index}
-              className="relative isolate grid h-full w-full shrink-0 snap-center snap-always md:grid-cols-[1.05fr_1fr]"
+              className="@container relative isolate flex w-full shrink-0 snap-center snap-always flex-col justify-end"
             >
-              <div className="absolute inset-0 -z-10 md:relative md:inset-auto md:z-auto md:order-2 md:m-3 md:overflow-hidden md:rounded-[22px]">
-                {s.imageUrl && (
-                  <Photo
-                    src={s.imageUrl}
-                    alt=""
-                    fill
-                    priority={i === 0}
-                    loading={i === 0 ? undefined : "lazy"}
-                    sizes="(min-width: 768px) 50vw, 100vw"
-                    className="object-cover object-[center_30%]"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-encre via-encre/40 to-encre/5 md:hidden" aria-hidden />
-              </div>
-              <div className="flex min-w-0 flex-col justify-end gap-4 p-5 pb-[4.5rem] md:justify-center md:gap-5 md:p-12 md:pb-14">
-                {s.titre && <Titre className="text-[2rem] font-semibold leading-[1.1] tracking-tight [overflow-wrap:anywhere] md:text-5xl">{s.titre}</Titre>}
-                {s.sousTitre && <p className="max-w-md text-base text-sur-cuivre/85 md:text-lg">{s.sousTitre}</p>}
-                <div className="pt-1">
-                  <BoutonSlide slide={s} />
-                </div>
-              </div>
+              {s.imageUrl && (
+                <Photo
+                  src={s.imageUrl}
+                  alt=""
+                  fill
+                  priority={i === 0}
+                  loading={i === 0 ? undefined : "lazy"}
+                  sizes="(min-width: 1152px) 1120px, 100vw"
+                  className="-z-20 object-cover object-[center_30%]"
+                />
+              )}
+              <TexteSlide
+                titre={s.titre}
+                description={s.sousTitre}
+                tailleTitre={s.tailleTitre}
+                tailleDescription={s.tailleDescription}
+                balise={i === 0 ? "h1" : "h2"}
+                bouton={<BoutonSlide slide={s} />}
+              />
             </div>
           );
         })}
@@ -121,8 +120,8 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
 
       {total > 1 && (
         <>
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 md:left-12 md:translate-x-0">
-            <div className="verre-sombre flex items-center rounded-full px-1">
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2">
+            <div className="flex items-center">
               {slides.map((s, i) => (
                 <button
                   key={s.id}
@@ -132,7 +131,7 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
                   aria-current={i === index}
                   className="flex min-w-8 items-center justify-center"
                 >
-                  <span className={`anime block h-2 rounded-full ${i === index ? "w-6 bg-sur-cuivre" : "w-2 bg-sur-cuivre/45"}`} />
+                  <span className={`anime block h-2 rounded-full ${i === index ? "w-6 bg-sur-cuivre" : "w-2 bg-sur-cuivre/60"}`} />
                 </button>
               ))}
             </div>
