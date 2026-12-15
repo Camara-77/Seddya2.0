@@ -11,6 +11,8 @@
    select id from auth.users where email = 'votre-email@exemple.com';
    ```
 
+   Base déjà en service : lancez seulement le dernier fichier `supabase/maj-….sql` (par exemple `maj-0008.sql` pour « Renouveler le stock »).
+
 ## 2. Créer le site sur Vercel
 
 1. vercel.com > **Add New… > Project** > importez le dépôt GitHub `Camara-77/Seddya2.0`.

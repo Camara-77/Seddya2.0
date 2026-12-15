@@ -57,6 +57,31 @@ export async function categoriesAdmin(): Promise<CategorieAdmin[]> {
   return data as CategorieAdmin[];
 }
 
+export type MouvementStock = {
+  id: number;
+  produit_nom: string;
+  variante_libelle: string;
+  quantite: number;
+  stock_apres: number;
+  motif: "reassort" | "commande" | "correction";
+  created_at: string;
+};
+
+// Derniers changements de stock ; null = la table n'existe pas encore (maj-0008 à appliquer).
+export async function mouvementsStock(limite = 50): Promise<MouvementStock[] | null> {
+  const supabase = await clientAdmin();
+  const { data, error } = await supabase
+    .from("stock_mouvements")
+    .select("id, produit_nom, variante_libelle, quantite, stock_apres, motif, created_at")
+    .order("id", { ascending: false })
+    .limit(limite);
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return null;
+    throw error;
+  }
+  return data as MouvementStock[];
+}
+
 export type Statut = "recue" | "validee" | "livree" | "annulee";
 export const STATUTS: { valeur: Statut; libelle: string }[] = [
   { valeur: "recue", libelle: "Reçue" },

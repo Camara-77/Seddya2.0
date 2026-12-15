@@ -239,6 +239,42 @@ export async function majStock(_: EtatAction, fd: FormData): Promise<EtatAction>
   });
 }
 
+export type ResultatReassort = { ok: true; lignes: { id: string; ajoute: number; stock: number }[] } | { ok: false; message: string };
+
+// Ajoute les quantités reçues au stock, toutes ensemble ou aucune (fonction SQL renouveler_stock).
+// « lot » identifie l'envoi : un double clic ou un nouvel essai après une coupure ne compte qu'une fois.
+export async function renouvelerStock(lot: string, lignes: { id: string; quantite: number }[]): Promise<ResultatReassort> {
+  try {
+    const supabase = await clientAdmin();
+    const uuid = /^[0-9a-f-]{36}$/i;
+    if (!uuid.test(String(lot)) || !Array.isArray(lignes) || lignes.length === 0 || lignes.length > 500) {
+      return { ok: false, message: "Indiquez au moins une quantité reçue." };
+    }
+    if (!lignes.every((l) => uuid.test(String(l?.id)) && Number.isInteger(l.quantite) && l.quantite >= 1 && l.quantite <= 100000)) {
+      return { ok: false, message: "Les quantités reçues sont des nombres entiers (1 ou plus)." };
+    }
+    const { data, error } = await supabase.rpc("renouveler_stock", {
+      p_lot: lot,
+      p_lignes: lignes.map(({ id, quantite }) => ({ id, quantite })),
+    });
+    if (error) {
+      console.error(error);
+      if (error.code === "PGRST202" || error.code === "42883") {
+        return { ok: false, message: "La base n’est pas encore à jour : appliquez d’abord le fichier maj-0008 dans Supabase." };
+      }
+      return { ok: false, message: error.code === "P0001" ? `${error.message}. Rien n’a été ajouté : rechargez la page et réessayez.` : "Enregistrement impossible. Rien n’a été ajouté. Réessayez." };
+    }
+    updateTag("catalogue");
+    refresh();
+    const recu = data as { variant_id: string; ajoute: number; stock: number }[];
+    return { ok: true, lignes: recu.map((l) => ({ id: l.variant_id, ajoute: l.ajoute, stock: l.stock })) };
+  } catch (e) {
+    if (e instanceof ErreurAdmin) return { ok: false, message: e.message };
+    console.error(e);
+    return { ok: false, message: "Une erreur est survenue. Réessayez." };
+  }
+}
+
 // ---- Catégories ------------------------------------------------------------
 
 export async function creerCategorie(_: EtatAction, fd: FormData): Promise<EtatAction> {
