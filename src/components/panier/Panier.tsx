@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { Photo } from "@/components/Photo";
-import { passerCommande, type ResultatCommande } from "@/lib/commande/actions";
-import { changerQuantite, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
+import { passerCommande, verifierPanier, type ResultatCommande } from "@/lib/commande/actions";
+import { changerQuantite, retirerDuPanier, synchroniserPanier, totalPanier, usePanier, viderPanier, type LignePanier } from "@/lib/client/panier";
 import { QUANTITE_MAX } from "@/lib/commande/validation";
 import { lireUtm, suivre } from "@/lib/client/meta";
 import type { NumeroContact, TextesPages } from "@/lib/donnees/types";
@@ -20,6 +20,32 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
   const [erreur, setErreur] = useState<string | null>(null);
   const [formulaire, setFormulaire] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+
+  const [avis, setAvis] = useState<string | null>(null);
+  const cleIds = lignes.map((l) => l.variantId).join(",");
+
+  // À l'ouverture du panier (et quand son contenu change) : on relit les articles dans la boutique.
+  useEffect(() => {
+    if (!cleIds) return;
+    const ids = cleIds.split(",");
+    let actif = true;
+    verifierPanier(ids)
+      .then((verifies) => {
+        if (!actif) return;
+        const retires = synchroniserPanier(verifies, ids);
+        if (retires > 0) setAvis(retires > 1 ? `${retires} articles ne sont plus disponibles : ils ont été retirés de votre panier.` : "Un article n’est plus disponible : il a été retiré de votre panier.");
+      })
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [cleIds]);
+
+  // Échec : message clair, et les articles indisponibles sont retirés pour pouvoir recommander tout de suite.
+  const echec = (r: Extract<ResultatCommande, { ok: false }>) => {
+    if (r.indisponibles?.length) retirerDuPanier(r.indisponibles);
+    setErreur(r.erreur);
+  };
 
   const total = totalPanier(lignes);
   // Erreur du serveur rattachée au bon champ (ex. « Téléphone invalide »).
@@ -37,8 +63,9 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
     setErreur(null);
     suivre("InitiateCheckout", evenement());
     demarrer(async () => {
-      const r = await passerCommande({ source: "whatsapp", articles, utm: lireUtm() });
-      if (!r.ok) return setErreur(r.erreur);
+      const r = await passerCommande({ source: "whatsapp", articles, utm: lireUtm() }).catch(() => null);
+      if (!r) return setErreur("Connexion impossible : vérifiez votre réseau puis réessayez, ou appelez-nous.");
+      if (!r.ok) return echec(r);
       suivre("Contact", evenement());
       viderPanier();
       setConfirmation(r);
@@ -59,8 +86,9 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
         adresse: String(data.get("adresse") ?? ""),
         piege: String(data.get("site_web") ?? ""),
         utm: lireUtm(),
-      });
-      if (!r.ok) return setErreur(r.erreur);
+      }).catch(() => null);
+      if (!r) return setErreur("Connexion impossible : vérifiez votre réseau puis réessayez, ou appelez-nous.");
+      if (!r.ok) return echec(r);
       suivre("Lead", evenement());
       viderPanier();
       setConfirmation(r);
@@ -124,7 +152,8 @@ export function Panier({ telephones, textes }: { telephones: NumeroContact[]; te
         <p className="text-sm text-encre-douce">{textes.livraison}</p>
       </dl>
 
-      {erreur && <p role="alert" className="font-medium text-cuivre">{erreur}</p>}
+      {avis && !erreur && <p role="status" className="rounded-2xl bg-fond-doux px-4 py-3 text-sm font-medium">{avis}</p>}
+      {erreur && <p role="alert" className="rounded-2xl bg-fond-doux px-4 py-3 font-medium text-cuivre">{erreur}</p>}
 
       <div className="flex flex-col gap-3">
         <button

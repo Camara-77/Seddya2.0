@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Champ, Interrupteur, Retour, Selection, Spinner, Zone } from "@/components/formulaire/Champs";
-import { IcCouleur, IcDossier, IcFleche, IcImage, IcInfo, IcPlus, IcPrix, IcProduits, IcStock, IcSupprimer, IcTexte, IcValider } from "./Icones";
+import { IcDossier, IcFleche, IcImage, IcInfo, IcPlus, IcPrix, IcProduits, IcStock, IcSupprimer, IcTexte, IcValider } from "./Icones";
 import {
   ajouterPhotoProduit,
   enregistrerFiche,
@@ -373,43 +373,34 @@ export function FormulaireProduit({
       <Etape n={5} titre="Prix et couleurs" aide="Un seul prix si le produit n’existe qu’en une version. Sinon, choisissez ses couleurs : chacune a son prix et son stock.">
         <ul className="flex flex-col gap-3">
           {variantes.map((v, i) => (
-            <li key={v.cle} className="flex flex-col gap-3 rounded-seddya bg-fond p-3 sm:flex-row sm:items-end">
+            <li
+              key={v.cle}
+              className={`grid items-end gap-3 rounded-seddya bg-fond p-3 ${avecCouleurs ? "grid-cols-[1fr_1fr_auto] sm:grid-cols-[minmax(0,1fr)_10rem_8rem_auto]" : "grid-cols-2 sm:max-w-md"}`}
+            >
               {avecCouleurs && (
-                <div className="flex flex-1 items-end gap-2">
-                  <span className="mb-2 size-8 shrink-0 rounded-full border border-bordure" style={{ background: v.teinte ?? "transparent" }} aria-hidden="true" />
-                  <Champ libelle="Couleur" icone={<IcCouleur />} maxLength={60} value={v.couleur} onChange={(e) => modifierVariante(i, "couleur", e.target.value)} className="flex-1" />
-                </div>
+                <Champ
+                  libelle="Couleur"
+                  icone={<span className="block size-5 rounded-full border border-bordure" style={{ background: v.teinte ?? "transparent" }} aria-hidden="true" />}
+                  maxLength={60}
+                  value={v.couleur}
+                  onChange={(e) => modifierVariante(i, "couleur", e.target.value)}
+                  className="col-span-3 sm:col-span-1"
+                />
               )}
-              <Champ
-                libelle="Prix (FCFA)"
-                icone={<IcPrix />}
-                inputMode="numeric"
-                value={v.prix}
-                onChange={(e) => modifierVariante(i, "prix", e.target.value)}
-                placeholder="12 500"
-                aide={i === 0 && !avecCouleurs ? "En chiffres, sans centimes." : undefined}
-                className="sm:w-40"
-              />
-              <Champ
-                libelle="Stock"
-                icone={<IcStock />}
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={v.stock}
-                onChange={(e) => modifierVariante(i, "stock", e.target.value)}
-                placeholder="0"
-                aide={i === 0 && !avecCouleurs ? "Nombre d’articles disponibles." : undefined}
-                className="sm:w-32"
-              />
+              <Champ libelle="Prix (FCFA)" icone={<IcPrix />} inputMode="numeric" value={v.prix} onChange={(e) => modifierVariante(i, "prix", e.target.value)} placeholder="12 500" />
+              <Champ libelle="Stock" icone={<IcStock />} type="number" min={0} inputMode="numeric" value={v.stock} onChange={(e) => modifierVariante(i, "stock", e.target.value)} placeholder="0" />
               {avecCouleurs && (
-                <button type="button" onClick={() => retirerVariante(i)} aria-label={`Retirer la couleur ${v.couleur || i + 1}`} className="flex size-11 shrink-0 items-center justify-center self-end rounded-full text-cuivre hover:bg-cuivre-doux">
+                <button type="button" onClick={() => retirerVariante(i)} aria-label={`Retirer la couleur ${v.couleur || i + 1}`} className="flex size-12 shrink-0 items-center justify-center rounded-full text-cuivre hover:bg-cuivre-doux">
                   <IcSupprimer className="size-5" />
                 </button>
               )}
             </li>
           ))}
         </ul>
+        <p className="-mt-1 flex items-start gap-1.5 text-sm text-encre-douce">
+          <IcInfo className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Prix en francs CFA, en chiffres. Stock : nombre d’articles disponibles.
+        </p>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">Ajouter une couleur (cliquez sur une pastille)</legend>

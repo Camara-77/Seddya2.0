@@ -23,7 +23,22 @@ export type DemandeCommande = {
 
 export type ResultatCommande =
   | { ok: true; reference: string; totalFcfa: number; lienWhatsApp: string | null }
-  | { ok: false; erreur: string };
+  | { ok: false; erreur: string; indisponibles?: string[] };
+
+export type ArticleVerifie = { variantId: string; nom: string; produitSlug: string; libelle: string; prixFcfa: number; stock: number; image: string | null };
+
+// Relit les articles du panier dans la boutique : un article supprimé, masqué ou d'une ancienne version
+// du site n'est pas renvoyé (le panier le retire), les prix et noms sont remis à jour.
+export async function verifierPanier(ids: string[]): Promise<ArticleVerifie[]> {
+  const demandes = new Set((Array.isArray(ids) ? ids : []).filter((i) => typeof i === "string" && i.length <= 64).slice(0, 30));
+  if (demandes.size === 0) return [];
+  const produits = await listerProduits();
+  return produits.flatMap((p) =>
+    p.variantes
+      .filter((v) => demandes.has(v.id))
+      .map((v) => ({ variantId: v.id, nom: p.nom, produitSlug: p.slug, libelle: libelleVariante(v), prixFcfa: v.prixFcfa, stock: v.stock, image: p.images[0]?.url ?? null })),
+  );
+}
 
 const nettoyer = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -52,9 +67,6 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
     return { ok: true, reference: "OK", totalFcfa: 0, lienWhatsApp: null };
   }
 
-  const ip = await ipVisiteur();
-  if (!autoriser(ip)) return { ok: false, erreur: "Trop de commandes : réessayez dans quelques minutes." };
-
   // Prix relus côté serveur : on ne fait jamais confiance au prix envoyé par le navigateur.
   const produits = await listerProduits();
   const variantes = new Map(
@@ -65,10 +77,22 @@ export async function passerCommande(demande: DemandeCommande): Promise<Resultat
     return trouve ? [{ ...trouve, quantite: a.quantite }] : [];
   });
   if (lignes.length !== articles.length) {
-    return { ok: false, erreur: "Un article n’est plus disponible. Mettez votre panier à jour." };
+    const indisponibles = articles.filter((a) => !variantes.has(a.variantId)).map((a) => a.variantId);
+    return { ok: false, erreur: "Un article de votre panier n’est plus disponible : il a été retiré. Vérifiez le panier puis recommandez.", indisponibles };
   }
   const epuise = lignes.find((l) => l.quantite > l.variante.stock);
-  if (epuise) return { ok: false, erreur: `Stock insuffisant pour ${epuise.produit.nom}.` };
+  if (epuise) {
+    return {
+      ok: false,
+      erreur: epuise.variante.stock > 0 ? `Il ne reste que ${epuise.variante.stock} ${epuise.produit.nom} en stock : diminuez la quantité.` : `${epuise.produit.nom} est en rupture de stock : retirez-le du panier.`,
+    };
+  }
+
+  // Limite de fréquence : seules les vraies tentatives d'enregistrement comptent
+  // (un panier à corriger ou un champ mal rempli ne bloque pas le client).
+  const ip = await ipVisiteur();
+  if (!autoriser(ip)) return { ok: false, erreur: "Trop de commandes en peu de temps : réessayez dans quelques minutes ou appelez-nous." };
+
   const totalFcfa = lignes.reduce((s, l) => s + l.variante.prixFcfa * l.quantite, 0);
 
   let reference: string;
