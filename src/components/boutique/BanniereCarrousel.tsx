@@ -81,7 +81,7 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
           const el = e.currentTarget;
           setIndex(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="defilement-x flex min-h-[max(24rem,min(64svh,540px))] md:min-h-[480px]"
+        className="defilement-x flex min-h-[max(21rem,min(50svh,440px))] md:min-h-[480px]"
         aria-live={enLecture ? "off" : "polite"}
       >
         {slides.map((s, i) => {
