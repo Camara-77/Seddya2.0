@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import type { ContenuSite } from "@/lib/donnees/types";
+import { RESEAUX, type LienReseau } from "@/lib/reseaux/reseaux";
 import { formaterTelephone, telephoneInternational } from "@/lib/format";
 import { IcEmail, IcMessage, IcTelephone } from "@/components/Pictos";
 import { LiensReseaux } from "./LiensReseaux";
@@ -16,10 +17,22 @@ async function anneeCourante() {
 const lien = "anime flex min-h-11 items-center text-sur-cuivre/80 underline-offset-4 hover:text-cuivre-clair hover:underline";
 const titre = "text-xs font-semibold uppercase tracking-wide text-sur-cuivre/70";
 
+// Réseaux remplis dans le back-office, plus WhatsApp automatiquement avec le numéro principal.
+function reseauxAffiches(contenu: ContenuSite): LienReseau[] {
+  const liste = [...contenu.reseaux];
+  const principal = contenu.telephones.find((t) => t.role === "principal" && t.whatsapp);
+  if (principal && !liste.some((r) => r.id === "whatsapp")) {
+    liste.push({ id: "whatsapp", nom: "WhatsApp", url: `https://wa.me/${telephoneInternational(principal.numero)}` });
+  }
+  const rang = (r: LienReseau) => RESEAUX.findIndex((x) => x.id === r.id);
+  return liste.sort((a, b) => rang(a) - rang(b));
+}
+
 // Pied de page compact : seuls les blocs remplis s'affichent, et la grille s'adapte à leur nombre.
 export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
   const annee = await anneeCourante();
   const contacts = contenu.telephones.length > 0 || Boolean(contenu.email);
+  const reseaux = reseauxAffiches(contenu);
   return (
     <footer className="mx-auto mt-10 w-full max-w-6xl px-3 md:mt-14 md:px-4 md:pb-6">
       <div className="rounded-[24px] bg-pied px-5 pt-5 pb-3 text-sm text-sur-cuivre/80 md:px-7 md:pt-6">
@@ -30,8 +43,14 @@ export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
               <Logo logo={contenu.logo} />
             </span>
             {contenu.footer.texte && <p className="max-w-xs">{contenu.footer.texte}</p>}
-            <LiensReseaux reseaux={contenu.reseaux} />
           </div>
+
+          {reseaux.length > 0 && (
+            <section aria-labelledby="titre-reseaux" className="flex flex-col gap-2">
+              <h2 id="titre-reseaux" className={titre}>Suivez-nous</h2>
+              <LiensReseaux reseaux={reseaux} />
+            </section>
+          )}
 
           {contacts && (
             <section aria-labelledby="titre-contact" className="flex flex-col gap-1">
