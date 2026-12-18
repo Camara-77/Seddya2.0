@@ -7,6 +7,7 @@ import { IcEmail, IcMessage, IcTelephone } from "@/components/Pictos";
 import { LiensReseaux } from "./LiensReseaux";
 import { ContacterAssistance } from "./ContacterAssistance";
 import { Logo } from "./Logo";
+import { AtoutsPied } from "./AtoutsPied";
 
 async function anneeCourante() {
   "use cache";
@@ -36,7 +37,7 @@ export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
   return (
     <footer className="mx-auto mt-10 w-full max-w-6xl px-3 md:mt-14 md:px-4 md:pb-6">
       <div className="rounded-[24px] bg-pied px-5 pt-5 pb-3 text-sm text-sur-cuivre/80 md:px-7 md:pt-6">
-        <div className="grid gap-x-8 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
           <div className="flex flex-col items-start gap-3">
             {/* Pastille claire : le logo reste lisible sur le fond sombre. */}
             <span className="rounded-full bg-fond px-1">
@@ -44,6 +45,11 @@ export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
             </span>
             {contenu.footer.texte && <p className="max-w-xs">{contenu.footer.texte}</p>}
           </div>
+
+          <section aria-labelledby="titre-engagements" className="flex flex-col gap-2">
+            <h2 id="titre-engagements" className={titre}>Nos engagements</h2>
+            <AtoutsPied />
+          </section>
 
           {reseaux.length > 0 && (
             <section aria-labelledby="titre-reseaux" className="flex flex-col gap-2">
