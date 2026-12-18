@@ -37,7 +37,7 @@ export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
   return (
     <footer className="mx-auto mt-10 w-full max-w-6xl px-3 md:mt-14 md:px-4 md:pb-6">
       <div className="rounded-[24px] bg-pied px-5 pt-5 pb-3 text-sm text-sur-cuivre/80 md:px-7 md:pt-6">
-        <div className="grid gap-x-8 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+        <div className="grid gap-x-10 gap-y-5 md:flex md:flex-wrap md:justify-between">
           <div className="flex flex-col items-start gap-3">
             {/* Pastille claire : le logo reste lisible sur le fond sombre. */}
             <span className="rounded-full bg-fond px-1">
@@ -93,7 +93,7 @@ export async function PiedDePage({ contenu }: { contenu: ContenuSite }) {
 
           <section aria-labelledby="titre-aide" className="flex flex-col items-start gap-1">
             <h2 id="titre-aide" className={titre}>Aide</h2>
-            <ul className="flex flex-wrap gap-x-5">
+            <ul className="flex flex-wrap gap-x-5 xl:flex-col">
               <li><Link href="/faq" className={lien}>Questions fréquentes</Link></li>
               <li><Link href="/a-propos" className={lien}>À propos</Link></li>
               <li><Link href="/mentions-legales" className={lien}>Mentions légales</Link></li>
