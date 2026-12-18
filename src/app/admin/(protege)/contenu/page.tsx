@@ -5,7 +5,7 @@ import { Champ, Chargement, DeposerImage, Interrupteur, PageAdmin, SectionReplia
 import { ImportLogo } from "@/components/admin/ImportLogo";
 import { GestionSlides } from "@/components/admin/GestionSlides";
 import { FormulaireEmail, FormulaireReseaux } from "@/components/admin/FormulaireReseaux";
-import { listerSlidesAdmin } from "@/lib/admin/lecture";
+import { listerSlidesAdmin, produitsAdmin } from "@/lib/admin/lecture";
 import { IcCible, IcContenu, IcEmail, IcImage, IcLien, IcMagasin, IcMessage, IcTelephone, IcTexte, IcValider } from "@/components/admin/Icones";
 import { enregistrerContenu } from "@/lib/admin/actions-site";
 import { lireContenu } from "@/lib/donnees/source";
@@ -47,7 +47,8 @@ async function Contenu({ recherche }: { recherche: Promise<Record<string, string
   await connection();
   const { ouvrir } = await recherche;
   const ouverte = (cle: string) => ouvrir === cle;
-  const [c, slides] = await Promise.all([lireContenu(), listerSlidesAdmin()]);
+  const [c, slides, produits] = await Promise.all([lireContenu(), listerSlidesAdmin(), produitsAdmin()]);
+  const articles = produits.map((p) => ({ id: p.id, nom: p.nom, visible: p.visible, image: p.product_images[0]?.url ?? null }));
   const principal = c.telephones.find((t) => t.role === "principal");
   const secondaire = c.telephones.find((t) => t.role === "secondaire");
   const nbSlides = slides?.filter((x) => x.actif).length ?? 0;
@@ -61,7 +62,7 @@ async function Contenu({ recherche }: { recherche: Promise<Record<string, string
         etat={{ fait: nbSlides >= 2, libelle: `${nbSlides} photo${nbSlides > 1 ? "s" : ""}` }}
       >
         {slides ? (
-          <GestionSlides slides={slides} />
+          <GestionSlides slides={slides} articles={articles} />
         ) : (
           <>
             <p className="rounded-seddya bg-cuivre-doux p-3 text-sm font-medium text-cuivre">

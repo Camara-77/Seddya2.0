@@ -11,7 +11,7 @@
    select id from auth.users where email = 'votre-email@exemple.com';
    ```
 
-   Base déjà en service : lancez seulement le dernier fichier `supabase/maj-….sql` (`maj-0008.sql` : « Renouveler le stock » ; `maj-0009.sql` : taille du texte de la bannière).
+   Base déjà en service : lancez seulement le dernier fichier `supabase/maj-….sql` (`maj-0008.sql` : « Renouveler le stock » ; `maj-0009.sql` : taille du texte de la bannière ; `maj-0010.sql` : photo de la bannière liée à un article).
 
 ## 2. Créer le site sur Vercel
 

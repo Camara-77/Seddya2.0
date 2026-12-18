@@ -100,7 +100,7 @@ type Valeur = Record<string, unknown>;
 const texte = (v: unknown, defaut = ""): string => (typeof v === "string" ? v : defaut);
 const texteOuNull = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-type LigneSlide = { id: string; image_url: string | null; titre: string; sous_titre: string; bouton: string; lien: string | null; taille_titre?: string; taille_description?: string };
+type LigneSlide = { id: string; image_url: string | null; titre: string; sous_titre: string; bouton: string; lien: string | null; taille_titre?: string; taille_description?: string; product_id?: string | null };
 
 // Slides actives ; null si la table n'existe pas encore (maj-0006 pas appliquée).
 async function lireSlides(): Promise<SlideBanniere[] | null> {
@@ -112,7 +112,15 @@ async function lireSlides(): Promise<SlideBanniere[] | null> {
     .order("ordre")
     .limit(10);
   if (error) return null;
-  return (data as LigneSlide[]).map((l) => ({
+  const lignes = data as LigneSlide[];
+  // Articles liés (maj-0010) : la RLS ne renvoie que les produits visibles ; un article masqué rend la photo non cliquable.
+  const ids = [...new Set(lignes.map((l) => l.product_id).filter((id): id is string => Boolean(id)))];
+  const articles = new Map<string, { slug: string; nom: string }>();
+  if (ids.length > 0) {
+    const { data: produits } = await createPublicClient().from("products").select("id, slug, nom").in("id", ids).eq("visible", true);
+    for (const p of (produits ?? []) as { id: string; slug: string; nom: string }[]) articles.set(p.id, { slug: p.slug, nom: p.nom });
+  }
+  return lignes.map((l) => ({
     id: l.id,
     imageUrl: l.image_url,
     titre: l.titre,
@@ -121,6 +129,7 @@ async function lireSlides(): Promise<SlideBanniere[] | null> {
     lien: l.lien ? lienSlideValide(l.lien) : null,
     tailleTitre: tailleTexte(l.taille_titre),
     tailleDescription: tailleTexte(l.taille_description),
+    article: l.product_id ? (articles.get(l.product_id) ?? null) : null,
   }));
 }
 

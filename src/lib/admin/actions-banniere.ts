@@ -65,19 +65,36 @@ export async function modifierSlide(_: EtatAction, fd: FormData): Promise<EtatAc
     const fichier = fichierImage(fd, "fichier");
     const envoi = fichier ? await envoyerImage(supabase, fichier, "banniere") : null;
     const tailles = { taille_titre: tailleTexte(fd.get("taille_titre")), taille_description: tailleTexte(fd.get("taille_description")) };
+    const article = texte(fd, "product_id", 40);
+    if (article && !/^[0-9a-f-]{36}$/i.test(article)) return echec("Article invalide : rechargez la page.");
     const valeurs = { ...champs.valeurs, ...(envoi ? { image_url: envoi.url } : {}) };
     const modifier = (v: Record<string, unknown>) => supabase.from("banner_slides").update(v).eq("id", id);
-    let { error: e2 } = await modifier({ ...valeurs, ...tailles });
-    // Colonnes de taille absentes (maj-0009 pas encore appliquée) : on enregistre au moins le reste.
-    const sansTailles = e2?.code === "PGRST204" || e2?.code === "42703";
-    if (sansTailles) ({ error: e2 } = await modifier(valeurs));
+    // Colonnes absentes tant que maj-0009 (tailles) ou maj-0010 (article) ne sont pas appliquées :
+    // on enregistre au moins le reste, et on le dit.
+    const colonneAbsente = (e: { code?: string } | null) => e?.code === "PGRST204" || e?.code === "42703";
+    const essais: { v: Record<string, unknown>; manque: string }[] = [
+      { v: { ...valeurs, ...tailles, product_id: article || null }, manque: "" },
+      { v: { ...valeurs, ...tailles }, manque: "L’article lié sera gardé après la mise à jour maj-0010 dans Supabase." },
+      { v: valeurs, manque: "La taille du texte et l’article lié seront gardés après les mises à jour maj-0009 et maj-0010 dans Supabase." },
+    ];
+    let e2: { code?: string } | null = null;
+    let manque = "";
+    for (const essai of essais) {
+      ({ error: e2 } = await modifier(essai.v));
+      manque = essai.manque;
+      if (!colonneAbsente(e2)) break;
+    }
+    if (e2?.code === "23503") {
+      if (envoi) await supprimerFichier(supabase, envoi.url);
+      return echec("Cet article n’existe plus : rechargez la page.");
+    }
     if (e2) {
       if (envoi) await supprimerFichier(supabase, envoi.url);
       return echec("Modification impossible. Réessayez.");
     }
     if (envoi) await supprimerFichier(supabase, actuelle.image_url as string | null);
     publier();
-    return reussite(sansTailles ? "Photo et textes enregistrés. La taille du texte sera gardée après la mise à jour maj-0009 dans Supabase." : "Enregistré : la boutique est à jour.");
+    return reussite(manque ? `Enregistré. ${manque}` : "Enregistré : la boutique est à jour.");
   });
 }
 

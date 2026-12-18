@@ -209,6 +209,8 @@ export type SlideAdmin = {
   // Absentes tant que maj-0009 n'est pas appliquée.
   taille_titre?: string;
   taille_description?: string;
+  // Absent tant que maj-0010 n'est pas appliquée.
+  product_id?: string | null;
 };
 
 // Toutes les slides (actives ou non) ; null si la table n'existe pas encore (maj-0006 non appliquée).

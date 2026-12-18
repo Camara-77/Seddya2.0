@@ -42,6 +42,8 @@ export type SlideBanniere = {
   lien: string | null;
   tailleTitre?: TailleTexte;
   tailleDescription?: TailleTexte;
+  /** Article ouvert par un appui sur la photo (absent si aucun, ou s'il est masqué). */
+  article?: { slug: string; nom: string } | null;
 };
 
 export type ContenuSite = {

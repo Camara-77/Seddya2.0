@@ -1,5 +1,6 @@
 import { Formulaire } from "./Formulaire";
 import { EditeurSlide } from "./EditeurSlide";
+import type { ArticleChoix } from "./ChoixArticle";
 import { IcChevronBas, IcSupprimer } from "./Icones";
 import { AjoutPhotoCarrousel } from "./AjoutPhotoCarrousel";
 import { deplacerSlide, supprimerSlide } from "@/lib/admin/actions-banniere";
@@ -21,7 +22,7 @@ function BoutonOrdre({ id, sens, desactive, libelle }: { id: string; sens: "haut
 }
 
 // Carrousel de la bannière : ajout direct de photos, vignettes réordonnables, textes facultatifs.
-export function GestionSlides({ slides }: { slides: SlideAdmin[] }) {
+export function GestionSlides({ slides, articles }: { slides: SlideAdmin[]; articles: ArticleChoix[] }) {
   const actives = slides.filter((s) => s.actif).length;
   const places = SLIDES_MAX - slides.length;
   return (
@@ -64,9 +65,9 @@ export function GestionSlides({ slides }: { slides: SlideAdmin[] }) {
               </div>
               <details className="group/textes">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-sm font-medium text-cuivre">
-                  <IcChevronBas className="size-4 transition-transform group-open/textes:rotate-180" /> Titre, description et taille du texte
+                  <IcChevronBas className="size-4 transition-transform group-open/textes:rotate-180" /> Texte, taille et article lié
                 </summary>
-                <EditeurSlide slide={s} />
+                <EditeurSlide slide={s} articles={articles} />
               </details>
             </li>
           ))}

@@ -7,6 +7,7 @@ import { TAILLES_TEXTE, tailleTexte, type TailleTexte } from "@/lib/banniere";
 import { TexteSlide } from "@/components/boutique/TexteSlide";
 import { Champ, DeposerImage, Interrupteur, Zone } from "./Champs";
 import { BoutonEnvoi, Formulaire } from "./Formulaire";
+import { ChoixArticle, type ArticleChoix } from "./ChoixArticle";
 import { IcFleche, IcLien, IcMoins, IcPlus, IcTexte, IcValider } from "./Icones";
 
 // « − Moyen + » : diminue ou augmente la taille du texte.
@@ -31,7 +32,7 @@ function ReglageTaille({ nom, libelle, valeur, changer }: { nom: string; libelle
 }
 
 // Textes d'une photo de la bannière, avec aperçu en direct (tel qu'affiché sur un téléphone).
-export function EditeurSlide({ slide: s }: { slide: SlideAdmin }) {
+export function EditeurSlide({ slide: s, articles }: { slide: SlideAdmin; articles: ArticleChoix[] }) {
   const [titre, setTitre] = useState(s.titre);
   const [description, setDescription] = useState(s.sous_titre);
   const [bouton, setBouton] = useState(s.bouton);
@@ -76,6 +77,7 @@ export function EditeurSlide({ slide: s }: { slide: SlideAdmin }) {
           messageErreur="Une page du site (ex. /catalogue) ou une adresse en https://."
           aide="Laissez vide pour ouvrir le catalogue."
         />
+        <ChoixArticle articles={articles} initial={s.product_id ?? null} />
         <DeposerImage libelle="Changer la photo (facultatif)" name="fichier" apercuActuel={s.image_url} aide="Laissez vide pour garder la photo actuelle." />
         <Interrupteur name="actif" defaultChecked={s.actif} libelle="Afficher sur la boutique" description="Décochez pour la garder ici sans l’afficher." />
         <BoutonEnvoi icone={<IcValider />} className="min-h-12 self-start">Enregistrer</BoutonEnvoi>

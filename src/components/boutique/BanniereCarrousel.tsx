@@ -105,6 +105,10 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
                   className="-z-20 object-cover object-[center_30%]"
                 />
               )}
+              {s.article && (
+                // Toute la photo ouvre la fiche. Un glissement au doigt fait défiler sans ouvrir (pas de « click » après un défilement).
+                <Link href={`/produit/${s.article.slug}`} aria-label={`Voir ${s.article.nom}`} className="absolute inset-0 z-0 cursor-pointer focus-visible:outline-offset-[-4px]" />
+              )}
               <TexteSlide
                 titre={s.titre}
                 description={s.sousTitre}
@@ -112,6 +116,7 @@ export function BanniereCarrousel({ slides }: { slides: SlideBanniere[] }) {
                 tailleDescription={s.tailleDescription}
                 balise={i === 0 ? "h1" : "h2"}
                 bouton={<BoutonSlide slide={s} />}
+                traversant={Boolean(s.article)}
               />
             </div>
           );

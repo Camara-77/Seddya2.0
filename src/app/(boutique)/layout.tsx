@@ -4,7 +4,7 @@ import { EnTeteBoutique, EnTeteBoutiqueVue } from "@/components/boutique/EnTeteB
 import { MarqueurLite } from "@/components/MarqueurLite";
 import { BandeauBase } from "@/components/boutique/BandeauBase";
 import { Suivi } from "@/components/boutique/Suivi";
-import { lireContenu, listerCategories } from "@/lib/donnees/source";
+import { lireContenu } from "@/lib/donnees/source";
 import { PiedDePage } from "@/components/boutique/PiedDePage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { urlAbsolue } from "@/lib/site";
@@ -42,7 +42,7 @@ function donneesBoutique(c: ContenuSite) {
 }
 
 export default async function BoutiqueLayout({ children }: { children: React.ReactNode }) {
-  const [contenu, categories] = await Promise.all([lireContenu(), listerCategories()]);
+  const contenu = await lireContenu();
   const { meta, logo } = contenu;
   return (
     <>
@@ -52,8 +52,8 @@ export default async function BoutiqueLayout({ children }: { children: React.Rea
       <Suspense fallback={null}>
         <Suivi pixelId={meta.pixelId} gaId={contenu.referencement.gaId} />
       </Suspense>
-      <Suspense fallback={<EnTeteBoutiqueVue logo={logo} categories={categories} />}>
-        <EnTeteBoutique logo={logo} categories={categories} />
+      <Suspense fallback={<EnTeteBoutiqueVue logo={logo} />}>
+        <EnTeteBoutique logo={logo} />
       </Suspense>
       <div className="flex flex-1 flex-col pb-28 md:pb-0">
         {children}
